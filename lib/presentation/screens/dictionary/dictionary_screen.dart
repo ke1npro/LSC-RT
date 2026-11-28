@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/recorded_sign.dart';
+import '../../viewmodels/avatar_viewmodel.dart';
 import '../../viewmodels/dictionary_viewmodel.dart';
+import '../../viewmodels/teaching_viewmodel.dart';
 import '../../widgets/glass_top_bar.dart';
 import '../../widgets/preloaded_sign_badge.dart';
 import 'recorded_sign_playback_dialog.dart';
@@ -41,21 +43,151 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     context.read<DictionaryViewModel>().initialize();
   }
 
+  Future<void> _syncOtherTabs() async {
+    try {
+      await context.read<AvatarViewModel>().refresh();
+    } catch (_) {}
+    if (!mounted) return;
+    try {
+      await context.read<TeachingViewModel>().refreshCatalog();
+    } catch (_) {}
+  }
+
   Future<void> _exportDictionary(DictionaryViewModel vm) async {
-    final jsonStr = await vm.exportDictionary();
+    final all = vm.allSignsIncludingDisabled;
+    if (all.isEmpty) return;
+
+    final selectedIds = all.where((s) => !s.isPreloaded).map((s) => s.id).toSet();
+    if (selectedIds.isEmpty) {
+      selectedIds.addAll(all.map((s) => s.id));
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(
+            'Seleccionar señas a exportar',
+            style: TextStyle(color: AppColors.textPrimary),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => setDialogState(
+                        () => selectedIds.addAll(all.map((s) => s.id)),
+                      ),
+                      child: const Text('Todas'),
+                    ),
+                    TextButton(
+                      onPressed: () => setDialogState(() {
+                        selectedIds
+                          ..clear()
+                          ..addAll(all.where((s) => !s.isPreloaded).map((s) => s.id));
+                      }),
+                      child: const Text('Solo mías'),
+                    ),
+                    TextButton(
+                      onPressed: () => setDialogState(selectedIds.clear),
+                      child: const Text('Ninguna'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: all.length,
+                    itemBuilder: (_, idx) {
+                      final s = all[idx];
+                      final checked = selectedIds.contains(s.id);
+                      return CheckboxListTile(
+                        dense: true,
+                        activeColor: AppColors.cyanAccent,
+                        value: checked,
+                        onChanged: (val) => setDialogState(() {
+                          if (val == true) {
+                            selectedIds.add(s.id);
+                          } else {
+                            selectedIds.remove(s.id);
+                          }
+                        }),
+                        title: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                s.word,
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (s.isPreloaded) ...[
+                              const SizedBox(width: 6),
+                              const PreloadedSignBadge(compact: true),
+                            ],
+                          ],
+                        ),
+                        subtitle: Text(
+                          '${s.category} · ${s.isBimanual ? "2 Manos" : "1 Mano"}',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('Cancelar',
+                  style: TextStyle(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.cyanAccent,
+                foregroundColor: AppColors.onAccent,
+              ),
+              onPressed: selectedIds.isEmpty
+                  ? null
+                  : () => Navigator.of(ctx).pop(true),
+              child: Text('Exportar (${selectedIds.length})'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final jsonStr = await vm.exportDictionary(signIds: selectedIds);
     if (!mounted) return;
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161B2E),
-        title: const Text('Exportar Diccionario', style: TextStyle(color: Colors.white)),
+        backgroundColor: AppColors.surface,
+        title: Text('JSON Exportado',
+            style: TextStyle(color: AppColors.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Diccionario con ${vm.allSigns.length} señas en formato JSON:',
+              'Exportación con ${selectedIds.length} señas en formato JSON:',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -63,14 +195,18 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               height: 140,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.black26,
+                color: AppColors.background,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.glassBorder),
               ),
               child: SingleChildScrollView(
                 child: Text(
                   jsonStr,
-                  style: TextStyle(color: AppColors.cyanAccent, fontSize: 11, fontFamily: 'monospace'),
+                  style: TextStyle(
+                    color: AppColors.cyanAccent,
+                    fontSize: 11,
+                    fontFamily: 'monospace',
+                  ),
                 ),
               ),
             ),
@@ -93,7 +229,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Copiado. El portapapeles se limpiará en 30 segundos.'),
+                  content: Text(
+                      'Copiado. El portapapeles se limpiará en 30 segundos.'),
                   backgroundColor: Color(0xFF00C853),
                 ),
               );
@@ -101,7 +238,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cerrar', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text('Cerrar',
+                style: TextStyle(color: AppColors.textSecondary)),
           ),
         ],
       ),
@@ -111,29 +249,34 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   Future<void> _importDictionary(DictionaryViewModel vm) async {
     final textController = TextEditingController();
 
-    final success = await showDialog<bool>(
+    final analyses = await showDialog<List<ImportCandidateAnalysis>>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161B2E),
-        title: const Text('Importar Diccionario JSON', style: TextStyle(color: Colors.white)),
+        backgroundColor: AppColors.surface,
+        title: Text('Importar Diccionario JSON',
+            style: TextStyle(color: AppColors.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Pega el contenido JSON del diccionario exportado previamente:',
+              'Pega el contenido JSON para revisar y elegir qué señas importar:',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: textController,
               maxLines: 6,
-              style: const TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'monospace'),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12,
+                fontFamily: 'monospace',
+              ),
               decoration: InputDecoration(
                 hintText: '{\n  "format": "LSC_OFFLINE_DICTIONARY",\n  ...\n}',
-                hintStyle: const TextStyle(color: Colors.white24),
+                hintStyle: TextStyle(color: AppColors.textMuted),
                 filled: true,
-                fillColor: Colors.black26,
+                fillColor: AppColors.background,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: AppColors.glassBorder),
@@ -144,73 +287,248 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Cancelar', style: TextStyle(color: AppColors.textSecondary)),
+            onPressed: () => Navigator.of(ctx).pop(null),
+            child: Text('Cancelar',
+                style: TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.cyanAccent,
               foregroundColor: AppColors.onAccent,
             ),
-            onPressed: () async {
+            onPressed: () {
               try {
-                final count = await vm.importDictionary(textController.text);
-                if (ctx.mounted) {
-                  Navigator.of(ctx).pop(true);
+                final parsed = vm.analyzeImportJson(textController.text);
+                if (parsed.isEmpty) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text('Se importaron $count señas al diccionario'),
-                      backgroundColor: const Color(0xFF00C853),
+                    const SnackBar(
+                      content: Text('No se encontraron señas válidas en el JSON.'),
+                      backgroundColor: Colors.orange,
                     ),
                   );
+                  return;
                 }
+                Navigator.of(ctx).pop(parsed);
               } catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text('Error al importar: $e'),
-                      backgroundColor: Colors.redAccent,
-                    ),
-                  );
-                }
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(
+                    content: Text('Error al analizar JSON: $e'),
+                    backgroundColor: Colors.redAccent,
+                  ),
+                );
               }
             },
-            child: const Text('Importar'),
+            child: const Text('Analizar JSON'),
           ),
         ],
       ),
     );
 
-    if (success == true && mounted) {
-      vm.initialize();
+    if (analyses == null || analyses.isEmpty || !mounted) return;
+
+    final selectedIndices = <int>{
+      for (int i = 0; i < analyses.length; i++) i,
+    };
+
+    final confirmImport = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(
+            'Seleccionar señas a importar',
+            style: TextStyle(color: AppColors.textPrimary),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => setDialogState(() {
+                        for (int i = 0; i < analyses.length; i++) {
+                          selectedIndices.add(i);
+                        }
+                      }),
+                      child: const Text('Todas'),
+                    ),
+                    TextButton(
+                      onPressed: () => setDialogState(() {
+                        selectedIndices
+                          ..clear()
+                          ..addAll([
+                            for (int i = 0; i < analyses.length; i++)
+                              if (!analyses[i].hasAnyWarning) i,
+                          ]);
+                      }),
+                      child: const Text('Sin conflictos'),
+                    ),
+                    TextButton(
+                      onPressed: () => setDialogState(selectedIndices.clear),
+                      child: const Text('Ninguna'),
+                    ),
+                  ],
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 290),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: analyses.length,
+                    itemBuilder: (_, idx) {
+                      final item = analyses[idx];
+                      final s = item.sign;
+                      final warnings = <String>[];
+                      if (item.hasNameCollision) {
+                        final nm = item.nameMatches.first;
+                        warnings.add(
+                          nm.isExactNormalized
+                              ? 'Nombre equivalente a "${nm.existingSign.word}"'
+                              : 'Nombre parecido a "${nm.existingSign.word}"',
+                        );
+                      }
+                      if (item.hasGestureCollision) {
+                        final gm = item.similarityReport.closestMatch!;
+                        warnings.add(
+                          '${gm.similarityPercent}% similar en gesto a "${gm.existingSign.word}"',
+                        );
+                      }
+
+                      return CheckboxListTile(
+                        dense: true,
+                        activeColor: AppColors.cyanAccent,
+                        value: selectedIndices.contains(idx),
+                        onChanged: (val) => setDialogState(() {
+                          if (val == true) {
+                            selectedIndices.add(idx);
+                          } else {
+                            selectedIndices.remove(idx);
+                          }
+                        }),
+                        title: Text(
+                          s.word,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                        subtitle: Text(
+                          warnings.isEmpty
+                              ? '${s.category} · ${s.isBimanual ? "2 Manos" : "1 Mano"}'
+                              : warnings.join(' · '),
+                          style: TextStyle(
+                            color: warnings.isEmpty
+                                ? AppColors.textSecondary
+                                : AppColors.amberWarning,
+                            fontSize: 11,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('Cancelar',
+                  style: TextStyle(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.cyanAccent,
+                foregroundColor: AppColors.onAccent,
+              ),
+              onPressed: selectedIndices.isEmpty
+                  ? null
+                  : () => Navigator.of(ctx).pop(true),
+              child: Text('Importar (${selectedIndices.length})'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmImport == true && mounted) {
+      final toImport = [
+        for (final i in selectedIndices) analyses[i].sign,
+      ];
+      final count = await vm.importSelectedSigns(toImport);
+      await _syncOtherTabs();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Se importaron $count señas al diccionario'),
+          backgroundColor: const Color(0xFF00C853),
+        ),
+      );
     }
   }
 
   Future<void> _confirmDelete(DictionaryViewModel vm, RecordedSign sign) async {
+    bool checked = false;
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161B2E),
-        title: Text('¿Eliminar seña "${sign.word}"?', style: const TextStyle(color: Colors.white)),
-        content: Text(
-          'Esta acción eliminará permanentemente la seña del diccionario local.',
-          style: TextStyle(color: AppColors.textSecondary),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(
+            '¿Eliminar seña "${sign.word}"?',
+            style: TextStyle(color: AppColors.textPrimary),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Esta acción eliminará permanentemente la seña del diccionario local.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: AppColors.redError,
+                value: checked,
+                onChanged: (val) =>
+                    setDialogState(() => checked = val ?? false),
+                title: Text(
+                  'Confirmo que deseo eliminar esta seña',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('Cancelar',
+                  style: TextStyle(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.redError,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: checked ? () => Navigator.of(ctx).pop(true) : null,
+              child: const Text('Eliminar'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Cancelar', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Eliminar', style: TextStyle(color: Colors.redAccent)),
-          ),
-        ],
       ),
     );
 
     if (confirm != true || !mounted) return;
     await vm.deleteSign(sign.id);
+    await _syncOtherTabs();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -250,10 +568,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${vm.allSigns.length} señas registradas',
+                      '${vm.allSigns.length} activas (${vm.allSignsIncludingDisabled.length} total)',
                       style: TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -262,7 +580,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         IconButton(
                           tooltip: 'Exportar JSON',
                           icon: Icon(Icons.file_upload_outlined, color: AppColors.cyanAccent),
-                          onPressed: vm.allSigns.isEmpty ? null : () => _exportDictionary(vm),
+                          onPressed: vm.allSignsIncludingDisabled.isEmpty
+                              ? null
+                              : () => _exportDictionary(vm),
                         ),
                         IconButton(
                           tooltip: 'Importar JSON',
@@ -470,14 +790,19 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   Widget _buildSignCard(BuildContext context, DictionaryViewModel vm, RecordedSign sign) {
     final pct = (sign.detectionRate * 100).toStringAsFixed(1);
     final durationSec = (sign.frameCount / sign.fps).toStringAsFixed(1);
+    final isDisabled = vm.isSignDisabled(sign.id);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.glassBorder),
-      ),
+    return Opacity(
+      opacity: isDisabled ? 0.55 : 1.0,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceGlass,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDisabled ? AppColors.textMuted.withValues(alpha: 0.35) : AppColors.glassBorder,
+          ),
+        ),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(18),
@@ -570,39 +895,68 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   ),
                 ),
 
-                // Badge de detección %
+                // Controles: estado habilitado/deshabilitado y eliminar
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0x3300C853),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '$pct%',
-                        style: const TextStyle(
-                          color: Color(0xFF00E676),
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0x3300C853),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '$pct%',
+                            style: const TextStyle(
+                              color: Color(0xFF00E676),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    if (!sign.isPreloaded)
-                      IconButton(
-                        icon: Icon(Icons.delete_outline_rounded,
-                            color: AppColors.textMuted, size: 20),
-                        onPressed: () => _confirmDelete(vm, sign),
-                      )
-                    else
-                      const SizedBox(height: 8),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: isDisabled ? 'Habilitar seña' : 'Deshabilitar seña',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            isDisabled
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: isDisabled
+                                ? AppColors.textMuted
+                                : AppColors.mintGreen,
+                            size: 20,
+                          ),
+                          onPressed: () async {
+                            await vm.setSignDisabled(sign.id, !isDisabled);
+                            await _syncOtherTabs();
+                          },
+                        ),
+                        if (!sign.isPreloaded)
+                          IconButton(
+                            tooltip: 'Eliminar seña',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(Icons.delete_outline_rounded,
+                                color: AppColors.redError, size: 20),
+                            onPressed: () => _confirmDelete(vm, sign),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ],
             ),
           ),
         ),
+      ),
       ),
     );
   }

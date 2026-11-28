@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../../core/config/offline_video_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/repositories/i_settings_repository.dart';
@@ -17,6 +18,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   static const String _keyOfflineQualityPreset = 'offline_quality_preset';
   static const String _keyAppThemeId = 'app_theme_id';
   static const String _keyShowPreloadedSigns = 'show_preloaded_signs';
+  static const String _keyDisabledSignIds = 'disabled_sign_ids';
 
   bool _showMediaPipeOverlay = true;
   bool _showFaceDetection = false;
@@ -29,6 +31,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   String _offlineQualityPreset = OfflineVideoConfig.defaultPreset;
   String _appThemeId = AppColors.defaultThemeId;
   bool _showPreloadedSigns = true;
+  final Set<String> _disabledSignIds = {};
 
   SettingsRepositoryImpl(this._localStorage);
 
@@ -66,6 +69,9 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   bool get showPreloadedSigns => _showPreloadedSigns;
 
   @override
+  Set<String> get disabledSignIds => Set.unmodifiable(_disabledSignIds);
+
+  @override
   Future<void> initialize() async {
     _showMediaPipeOverlay =
         (await _localStorage.getBool(_keyShowOverlay)) ?? true;
@@ -95,6 +101,18 @@ class SettingsRepositoryImpl implements ISettingsRepository {
     AppColors.setActiveTheme(_appThemeId);
     _showPreloadedSigns =
         (await _localStorage.getBool(_keyShowPreloadedSigns)) ?? true;
+    _disabledSignIds.clear();
+    final rawDisabled = await _localStorage.getString(_keyDisabledSignIds);
+    if (rawDisabled != null && rawDisabled.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawDisabled);
+        if (decoded is List) {
+          for (final id in decoded) {
+            if (id is String && id.isNotEmpty) _disabledSignIds.add(id);
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   @override
@@ -162,5 +180,18 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   Future<void> setShowPreloadedSigns(bool value) async {
     _showPreloadedSigns = value;
     await _localStorage.setBool(_keyShowPreloadedSigns, value);
+  }
+
+  @override
+  Future<void> setSignDisabled(String signId, bool disabled) async {
+    if (disabled) {
+      _disabledSignIds.add(signId);
+    } else {
+      _disabledSignIds.remove(signId);
+    }
+    await _localStorage.setString(
+      _keyDisabledSignIds,
+      jsonEncode(_disabledSignIds.toList()),
+    );
   }
 }

@@ -10,6 +10,7 @@ import '../../domain/entities/recorded_sign.dart';
 import '../../domain/entities/sign_take_candidate.dart';
 import '../../domain/repositories/i_dictionary_repository.dart';
 import '../../domain/repositories/i_settings_repository.dart';
+import '../../domain/services/sign_name_matcher.dart';
 import '../../domain/usecases/check_sign_similarity_usecase.dart';
 import '../../domain/usecases/select_best_take_usecase.dart';
 
@@ -68,6 +69,7 @@ class SignRecorderViewModel extends ChangeNotifier {
   bool _isBusy = false;
   String? _errorMessage;
   SignSimilarityReport? _similarityReport;
+  List<SignNameMatch> _nameSimilarityMatches = const [];
 
   WizardStep get step => _step;
   String get word => _word;
@@ -88,6 +90,7 @@ class SignRecorderViewModel extends ChangeNotifier {
   bool get isBusy => _isBusy;
   String? get errorMessage => _errorMessage;
   SignSimilarityReport? get similarityReport => _similarityReport;
+  List<SignNameMatch> get nameSimilarityMatches => _nameSimilarityMatches;
   double get lastProcessedFps => _lastProcessedFps;
 
   /// Genera un ID ASCII seguro a partir del nombre de la seña para cumplir con
@@ -144,6 +147,7 @@ class SignRecorderViewModel extends ChangeNotifier {
     _activeTakeIndex = 0;
     _errorMessage = null;
     _similarityReport = null;
+    _recomputeNameMatches();
     notifyListeners();
   }
 
@@ -155,7 +159,19 @@ class SignRecorderViewModel extends ChangeNotifier {
     if (word != null) _word = word.trim().toUpperCase();
     if (category != null) _category = category.trim();
     if (requiredHands != null) _requiredHands = requiredHands.clamp(1, 2);
+    _recomputeNameMatches();
     notifyListeners();
+  }
+
+  void _recomputeNameMatches() {
+    if (_word.trim().isEmpty) {
+      _nameSimilarityMatches = const [];
+      return;
+    }
+    _nameSimilarityMatches = SignNameMatcher.findSimilarNames(
+      _word,
+      dictionaryRepository.allSignsIncludingDisabled,
+    );
   }
 
   Future<void> proceedToCamera() async {
@@ -318,7 +334,7 @@ class SignRecorderViewModel extends ChangeNotifier {
     _similarityReport = checkSignSimilarityUseCase.execute(
       candidateFrames: winner.trimmedFrames,
       requiredHands: _requiredHands,
-      existingSigns: dictionaryRepository.allSigns,
+      existingSigns: dictionaryRepository.allSignsIncludingDisabled,
     );
   }
 

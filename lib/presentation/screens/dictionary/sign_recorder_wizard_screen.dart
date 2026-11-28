@@ -269,6 +269,39 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
           ),
           onChanged: (val) => vm.updateMetadata(word: val),
         ),
+        if (vm.nameSimilarityMatches.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.amberWarning.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.amberWarning.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded,
+                    color: AppColors.amberWarning, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    vm.nameSimilarityMatches.first.isExactNormalized
+                        ? 'Ya existe una seña con nombre equivalente (sin tildes): "${vm.nameSimilarityMatches.first.existingSign.word}".'
+                        : 'Nombre muy parecido a: ${vm.nameSimilarityMatches.take(2).map((m) => '"${m.existingSign.word}"').join(', ')}.',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
 
         const SizedBox(height: 20),
 

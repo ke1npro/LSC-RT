@@ -15,6 +15,9 @@ class _FakeDictionaryRepository implements IDictionaryRepository {
   List<RecordedSign> get allSigns => List.unmodifiable(_signs);
 
   @override
+  List<RecordedSign> get allSignsIncludingDisabled => List.unmodifiable(_signs);
+
+  @override
   bool get isLoaded => _loaded;
 
   @override
@@ -24,7 +27,13 @@ class _FakeDictionaryRepository implements IDictionaryRepository {
   int get preloadedSignsCount => 0;
 
   @override
+  bool isSignDisabled(String id) => false;
+
+  @override
   Future<void> setPreloadedSignsEnabled(bool enabled) async {}
+
+  @override
+  Future<void> setSignDisabled(String id, bool disabled) async {}
 
   @override
   Future<void> initialize() async {
@@ -56,7 +65,13 @@ class _FakeDictionaryRepository implements IDictionaryRepository {
   }
 
   @override
-  Future<String> exportDictionaryJson() async => '[]';
+  Future<String> exportDictionaryJson({Set<String>? signIds}) async => '[]';
+
+  @override
+  List<RecordedSign> parseImportableSigns(String jsonString) => const [];
+
+  @override
+  Future<int> importSelectedSigns(List<RecordedSign> signs) async => 0;
 
   @override
   Future<int> importDictionaryJson(String jsonString) async => 0;

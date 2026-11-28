@@ -18,6 +18,7 @@ class DictionaryRepositoryImpl implements IDictionaryRepository {
   final ISettingsRepository? settingsRepository;
   final Map<String, RecordedSign> _signsMap = {};
   final Map<String, RecordedSign> _preloadedSignsMap = {};
+  final Set<String> _disabledSignIds = {};
   bool _isLoaded = false;
   bool _preloadedSignsEnabled = true;
 
@@ -42,6 +43,14 @@ class DictionaryRepositoryImpl implements IDictionaryRepository {
 
   @override
   List<RecordedSign> get allSigns => List.unmodifiable([
+        ..._signsMap.values.where((s) => !_disabledSignIds.contains(s.id)),
+        if (_preloadedSignsEnabled)
+          ..._preloadedSignsMap.values
+              .where((s) => !_disabledSignIds.contains(s.id)),
+      ]);
+
+  @override
+  List<RecordedSign> get allSignsIncludingDisabled => List.unmodifiable([
         ..._signsMap.values,
         if (_preloadedSignsEnabled) ..._preloadedSignsMap.values,
       ]);
@@ -51,11 +60,24 @@ class DictionaryRepositoryImpl implements IDictionaryRepository {
       _signsMap[id] ?? (_preloadedSignsEnabled ? _preloadedSignsMap[id] : null);
 
   @override
+  bool isSignDisabled(String id) => _disabledSignIds.contains(id);
+
+  @override
   Future<void> setPreloadedSignsEnabled(bool enabled) async {
     _preloadedSignsEnabled = enabled;
     if (enabled && _preloadedSignsMap.isEmpty) {
       await _loadPreloadedAssets();
     }
+  }
+
+  @override
+  Future<void> setSignDisabled(String id, bool disabled) async {
+    if (disabled) {
+      _disabledSignIds.add(id);
+    } else {
+      _disabledSignIds.remove(id);
+    }
+    await settingsRepository?.setSignDisabled(id, disabled);
   }
 
   Future<Directory> _dir() async =>
@@ -86,6 +108,9 @@ class DictionaryRepositoryImpl implements IDictionaryRepository {
       }
       if (settingsRepository != null) {
         _preloadedSignsEnabled = settingsRepository!.showPreloadedSigns;
+        _disabledSignIds
+          ..clear()
+          ..addAll(settingsRepository!.disabledSignIds);
       }
       await _loadPreloadedAssets();
     } catch (e) {
@@ -181,20 +206,28 @@ class DictionaryRepositoryImpl implements IDictionaryRepository {
   }
 
   @override
-  Future<String> exportDictionaryJson() async {
+  Future<String> exportDictionaryJson({Set<String>? signIds}) async {
+    final List<RecordedSign> selected;
+    if (signIds != null) {
+      selected = allSignsIncludingDisabled
+          .where((s) => signIds.contains(s.id))
+          .toList(growable: false);
+    } else {
+      selected = _signsMap.values.toList(growable: false);
+    }
     final payload = {
       'format': 'LSC_OFFLINE_DICTIONARY',
       'version': 1,
       'exportedAt': DateTime.now().toIso8601String(),
-      'signCount': _signsMap.length,
-      'signs': _signsMap.values.map((s) => s.toJson()).toList(),
+      'signCount': selected.length,
+      'signs': selected.map((s) => s.toJson()).toList(),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
   @override
-  Future<int> importDictionaryJson(String jsonString) async {
-    if (jsonString.trim().isEmpty) return 0;
+  List<RecordedSign> parseImportableSigns(String jsonString) {
+    if (jsonString.trim().isEmpty) return const [];
     if (jsonString.length > DictionaryImportValidator.maxImportChars) {
       throw const FormatException('El archivo supera el tamaño máximo permitido');
     }
@@ -212,20 +245,37 @@ class DictionaryRepositoryImpl implements IDictionaryRepository {
       throw const FormatException('Demasiadas señas en el archivo');
     }
 
-    int imported = 0;
+    final parsed = <RecordedSign>[];
     for (final item in rawSigns) {
       if (!DictionaryImportValidator.isValidSignJson(item)) continue;
       try {
         final sign = RecordedSign.fromJson(Map<String, dynamic>.from(item as Map));
-        final clean = _sanitize(sign);
-        _signsMap[clean.id] = clean;
-        imported++;
+        parsed.add(_sanitize(sign).copyWith(isPreloaded: false));
       } catch (_) {
         // Seña rechazada por nombre/estructura invalida: se omite sin abortar el resto.
       }
     }
+    return parsed;
+  }
 
+  @override
+  Future<int> importSelectedSigns(List<RecordedSign> signs) async {
+    int imported = 0;
+    for (final sign in signs) {
+      if (sign.frames.isEmpty) continue;
+      try {
+        final clean = _sanitize(sign).copyWith(isPreloaded: false);
+        _signsMap[clean.id] = clean;
+        imported++;
+      } catch (_) {}
+    }
     if (imported > 0) await _persist();
     return imported;
+  }
+
+  @override
+  Future<int> importDictionaryJson(String jsonString) async {
+    final parsed = parseImportableSigns(jsonString);
+    return importSelectedSigns(parsed);
   }
 }

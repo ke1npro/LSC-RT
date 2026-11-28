@@ -10,6 +10,7 @@ abstract class ISettingsRepository {
   String get offlineQualityPreset;
   String get appThemeId;
   bool get showPreloadedSigns;
+  Set<String> get disabledSignIds;
 
   Future<void> initialize();
   Future<void> setShowMediaPipeOverlay(bool value);
@@ -23,4 +24,5 @@ abstract class ISettingsRepository {
   Future<void> setOfflineQualityPreset(String value);
   Future<void> setAppThemeId(String value);
   Future<void> setShowPreloadedSigns(bool value);
+  Future<void> setSignDisabled(String signId, bool disabled);
 }

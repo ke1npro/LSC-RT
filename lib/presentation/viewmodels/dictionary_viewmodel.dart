@@ -2,9 +2,29 @@ import 'package:flutter/foundation.dart';
 import '../../core/utils/app_logger.dart';
 import '../../domain/entities/recorded_sign.dart';
 import '../../domain/repositories/i_dictionary_repository.dart';
+import '../../domain/services/sign_name_matcher.dart';
+import '../../domain/usecases/check_sign_similarity_usecase.dart';
+
+class ImportCandidateAnalysis {
+  final RecordedSign sign;
+  final List<SignNameMatch> nameMatches;
+  final SignSimilarityReport similarityReport;
+
+  const ImportCandidateAnalysis({
+    required this.sign,
+    required this.nameMatches,
+    required this.similarityReport,
+  });
+
+  bool get hasNameCollision => nameMatches.isNotEmpty;
+  bool get hasGestureCollision => similarityReport.hasHighSimilarity;
+  bool get hasAnyWarning => hasNameCollision || hasGestureCollision;
+}
 
 class DictionaryViewModel extends ChangeNotifier {
   final IDictionaryRepository _dictionaryRepository;
+  final CheckSignSimilarityUseCase _similarityUseCase =
+      CheckSignSimilarityUseCase();
 
   DictionaryViewModel(this._dictionaryRepository);
 
@@ -19,10 +39,14 @@ class DictionaryViewModel extends ChangeNotifier {
   int? get selectedHandsFilter => _selectedHandsFilter;
 
   List<RecordedSign> get allSigns => _dictionaryRepository.allSigns;
+  List<RecordedSign> get allSignsIncludingDisabled =>
+      _dictionaryRepository.allSignsIncludingDisabled;
+
+  bool isSignDisabled(String id) => _dictionaryRepository.isSignDisabled(id);
 
   List<String> get categories {
     final set = <String>{'Todas'};
-    for (final s in allSigns) {
+    for (final s in allSignsIncludingDisabled) {
       if (s.category.trim().isNotEmpty) {
         set.add(s.category.trim());
       }
@@ -31,7 +55,8 @@ class DictionaryViewModel extends ChangeNotifier {
   }
 
   List<RecordedSign> get filteredSigns {
-    return allSigns.where((sign) {
+    final normQuery = SignNameMatcher.normalize(_searchQuery);
+    return allSignsIncludingDisabled.where((sign) {
       if (_selectedCategory != 'Todas' &&
           sign.category.toLowerCase() != _selectedCategory.toLowerCase()) {
         return false;
@@ -40,10 +65,10 @@ class DictionaryViewModel extends ChangeNotifier {
           sign.requiredHands != _selectedHandsFilter) {
         return false;
       }
-      if (_searchQuery.trim().isNotEmpty) {
-        final q = _searchQuery.trim().toLowerCase();
-        final matchWord = sign.word.toLowerCase().contains(q);
-        final matchCat = sign.category.toLowerCase().contains(q);
+      if (normQuery.isNotEmpty) {
+        final matchWord = SignNameMatcher.normalize(sign.word).contains(normQuery);
+        final matchCat =
+            SignNameMatcher.normalize(sign.category).contains(normQuery);
         if (!matchWord && !matchCat) return false;
       }
       return true;
@@ -101,8 +126,51 @@ class DictionaryViewModel extends ChangeNotifier {
     }
   }
 
-  Future<String> exportDictionary() async {
-    return await _dictionaryRepository.exportDictionaryJson();
+  /// Habilita o deshabilita individualmente cualquier seña (precargada o grabada).
+  Future<void> setSignDisabled(String id, bool disabled) async {
+    await _dictionaryRepository.setSignDisabled(id, disabled);
+    notifyListeners();
+  }
+
+  Future<String> exportDictionary({Set<String>? signIds}) async {
+    return await _dictionaryRepository.exportDictionaryJson(signIds: signIds);
+  }
+
+  /// Parsea señas importables y analiza colisiones de nombre (sin tildes) y gesto.
+  List<ImportCandidateAnalysis> analyzeImportJson(String jsonString) {
+    final parsed = _dictionaryRepository.parseImportableSigns(jsonString);
+    final existing = allSignsIncludingDisabled;
+    return parsed.map((candidate) {
+      final nameMatches = SignNameMatcher.findSimilarNames(
+        candidate.word,
+        existing,
+        ignoreSignId: candidate.id,
+      );
+      final similarityReport = _similarityUseCase.execute(
+        candidateFrames: candidate.frames,
+        requiredHands: candidate.requiredHands,
+        existingSigns: existing,
+      );
+      return ImportCandidateAnalysis(
+        sign: candidate,
+        nameMatches: nameMatches,
+        similarityReport: similarityReport,
+      );
+    }).toList(growable: false);
+  }
+
+  Future<int> importSelectedSigns(List<RecordedSign> signs) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      return await _dictionaryRepository.importSelectedSigns(signs);
+    } catch (e) {
+      AppLogger.e('DictionaryViewModel: Error al importar selección', e);
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<int> importDictionary(String jsonString) async {
