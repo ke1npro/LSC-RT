@@ -19,7 +19,7 @@ class WelcomeTutorialDialog extends StatelessWidget {
       backgroundColor: const Color(0xF5121727),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: AppColors.glassBorder),
+        side: BorderSide(color: AppColors.glassBorder),
       ),
       titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
       contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
@@ -36,14 +36,14 @@ class WelcomeTutorialDialog extends StatelessWidget {
                 color: AppColors.cyanAccent.withValues(alpha: 0.4),
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.menu_book_rounded,
               color: AppColors.cyanAccent,
               size: 30,
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Bienvenido a LSC RT',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -54,7 +54,7 @@ class WelcomeTutorialDialog extends StatelessWidget {
           ),
         ],
       ),
-      content: const SingleChildScrollView(
+      content: SingleChildScrollView(
         child: Text(
           'Tu diccionario inicia desde 0 palabras para adaptarse exactamente a tus propias señas, sin conexión a internet.\n\n'
           '¿Quieres hacer un recorrido rápido de 5 pasos para aprender a grabar, recortar, traducir y practicar? '
@@ -73,7 +73,7 @@ class WelcomeTutorialDialog extends StatelessWidget {
             Expanded(
               child: TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text(
+                child: Text(
                   'Ahora no',
                   style: TextStyle(
                     color: AppColors.textSecondary,
@@ -87,7 +87,7 @@ class WelcomeTutorialDialog extends StatelessWidget {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.cyanAccent,
-                  foregroundColor: Colors.black,
+                  foregroundColor: AppColors.onAccent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

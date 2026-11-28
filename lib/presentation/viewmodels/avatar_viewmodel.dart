@@ -31,8 +31,8 @@ class AvatarViewModel extends ChangeNotifier {
   final List<Offset> _rightHandTrail = [];
   final List<Offset> _leftHandTrail = [];
 
-  // Tema del Avatar
-  AvatarTheme _theme = AvatarTheme.neon();
+  // Tema del Avatar (por defecto: Intérprete profesional en estudio)
+  AvatarTheme _theme = AvatarTheme.interpreter();
 
   AvatarViewModel(
     this.motionDataSource, {
@@ -43,14 +43,19 @@ class AvatarViewModel extends ChangeNotifier {
   bool get isRefreshing => _isRefreshing;
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
-  List<AvatarSignData> get sentenceSequence => List.unmodifiable(_sentenceSequence);
+  List<AvatarSignData> get sentenceSequence =>
+      List.unmodifiable(_sentenceSequence);
+  List<String> get sentenceWords =>
+      _sentenceSequence.map((s) => s.displayName).toList(growable: false);
   bool get isPlaying => _isPlaying;
   int get currentFrameIndex => _currentFrameIndex;
   int get totalFrames => _playbackFrames.length;
   double get playbackSpeed => _playbackSpeed;
   AvatarTheme get theme => _theme;
+  List<Offset> get rightHandTrail => List.unmodifiable(_rightHandTrail);
+  List<Offset> get leftHandTrail => List.unmodifiable(_leftHandTrail);
 
-  /// Tema efectivo para la palabra actualmente en reproducción (ajusta relación de aspecto).
+  /// Tema efectivo para la palabra actualmente en reproducción.
   AvatarTheme get currentFrameTheme {
     if (_sentenceSequence.isEmpty) return _theme;
     final idx = currentWordIndex.clamp(0, _sentenceSequence.length - 1);
@@ -58,11 +63,35 @@ class AvatarViewModel extends ChangeNotifier {
     if (aspect == null) return _theme;
     return _theme.copyWith(sourceAspect: aspect);
   }
-  List<Offset> get rightHandTrail => List.unmodifiable(_rightHandTrail);
-  List<Offset> get leftHandTrail => List.unmodifiable(_leftHandTrail);
+
+  /// Ancla de cámara fija por palabra con interpolación suave en transiciones.
+  AvatarCameraAnchor? get currentCameraAnchor {
+    if (_sentenceSequence.isEmpty || _playbackFrames.isEmpty) return null;
+    final idx = currentWordIndex.clamp(0, _sentenceSequence.length - 1);
+    final sign = _sentenceSequence[idx];
+    final startIdx =
+        idx < _wordBoundaryIndices.length ? _wordBoundaryIndices[idx] : 0;
+    final endOfSign = startIdx + sign.totalFrames;
+
+    if (_currentFrameIndex >= endOfSign &&
+        idx + 1 < _sentenceSequence.length &&
+        idx + 1 < _wordBoundaryIndices.length) {
+      final nextStart = _wordBoundaryIndices[idx + 1];
+      final span = (nextStart - endOfSign).clamp(1, 30);
+      final t = ((_currentFrameIndex - endOfSign + 1) / (span + 1))
+          .clamp(0.0, 1.0);
+      return AvatarCameraAnchor.lerp(
+        sign.cameraAnchor,
+        _sentenceSequence[idx + 1].cameraAnchor,
+        t,
+      );
+    }
+    return sign.cameraAnchor;
+  }
 
   AvatarFrame? get currentFrame {
-    if (_playbackFrames.isEmpty || _currentFrameIndex >= _playbackFrames.length) {
+    if (_playbackFrames.isEmpty ||
+        _currentFrameIndex >= _playbackFrames.length) {
       return null;
     }
     return _playbackFrames[_currentFrameIndex];
@@ -109,8 +138,10 @@ class AvatarViewModel extends ChangeNotifier {
         await dictionaryRepository!.initialize();
       }
       _rebuildDictionarySigns();
-      _isInitialized = motionDataSource.isLoaded || _dictionaryAvatarSigns.isNotEmpty;
-      if (_selectedCategory != 'Todos' && !categories.contains(_selectedCategory)) {
+      _isInitialized =
+          motionDataSource.isLoaded || _dictionaryAvatarSigns.isNotEmpty;
+      if (_selectedCategory != 'Todos' &&
+          !categories.contains(_selectedCategory)) {
         _selectedCategory = 'Todos';
       }
       _preparePlaybackFrames();
@@ -202,7 +233,7 @@ class AvatarViewModel extends ChangeNotifier {
   void setPlaybackSpeed(double speed) {
     _playbackSpeed = speed;
     if (_isPlaying) {
-      _restartTimer();
+      _scheduleNextTick();
     }
     notifyListeners();
   }
@@ -212,13 +243,12 @@ class AvatarViewModel extends ChangeNotifier {
     _playbackFrames = motionDataSource.synthesizeSentence(_sentenceSequence);
     _wordBoundaryIndices = [];
 
-    // Calcular límites de cuadro para cada palabra de la secuencia
     int currentOffset = 0;
     for (int i = 0; i < _sentenceSequence.length; i++) {
       _wordBoundaryIndices.add(currentOffset);
       currentOffset += _sentenceSequence[i].totalFrames;
       if (i < _sentenceSequence.length - 1) {
-        currentOffset += 8; // 8 cuadros de transición Hermite
+        currentOffset += 8;
       }
     }
     _currentFrameIndex = 0;
@@ -231,7 +261,7 @@ class AvatarViewModel extends ChangeNotifier {
     if (_playbackFrames.isEmpty) return;
 
     _isPlaying = true;
-    _restartTimer();
+    _scheduleNextTick();
     notifyListeners();
   }
 
@@ -261,23 +291,30 @@ class AvatarViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _restartTimer() {
+  double _currentSignFps() {
+    if (_sentenceSequence.isEmpty) return 24.0;
+    final idx = currentWordIndex.clamp(0, _sentenceSequence.length - 1);
+    final fps = _sentenceSequence[idx].fps;
+    return fps > 1.0 ? fps : 20.0;
+  }
+
+  void _scheduleNextTick() {
     _playbackTimer?.cancel();
-    final intervalMs = (1000 / (24.0 * _playbackSpeed)).round().clamp(10, 200);
-    _playbackTimer = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
-      _advanceFrame();
-    });
+    if (!_isPlaying || _playbackFrames.isEmpty) return;
+    final intervalMs =
+        (1000.0 / (_currentSignFps() * _playbackSpeed)).round().clamp(12, 250);
+    _playbackTimer = Timer(Duration(milliseconds: intervalMs), _advanceFrame);
   }
 
   void _advanceFrame() {
-    if (_playbackFrames.isEmpty) return;
+    if (!_isPlaying || _playbackFrames.isEmpty) return;
 
     if (_currentFrameIndex < _playbackFrames.length - 1) {
       _currentFrameIndex++;
       _updateTrails(_playbackFrames[_currentFrameIndex]);
       notifyListeners();
+      _scheduleNextTick();
     } else {
-      // Fin de la secuencia
       stop();
     }
   }
@@ -285,7 +322,6 @@ class AvatarViewModel extends ChangeNotifier {
   void _updateTrails(AvatarFrame frame) {
     if (!_theme.showTrail) return;
 
-    // Rastrear muñeca derecha
     final rw = frame.pose['right_wrist'];
     if (rw != null) {
       _rightHandTrail.add(Offset(rw.x, rw.y));
@@ -294,7 +330,6 @@ class AvatarViewModel extends ChangeNotifier {
       }
     }
 
-    // Rastrear muñeca izquierda
     final lw = frame.pose['left_wrist'];
     if (lw != null) {
       _leftHandTrail.add(Offset(lw.x, lw.y));

@@ -6,77 +6,120 @@ export 'avatar_theme.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get darkTheme {
+  static ThemeData get darkTheme => buildTheme(AppColors.activeThemeId);
+
+  /// Construye el [ThemeData] de Material 3 correspondiente a [themeId].
+  static ThemeData buildTheme([String? themeId]) {
+    if (themeId != null) {
+      AppColors.setActiveTheme(themeId);
+    }
+    final p = AppColors.palette;
+    final isLight = p.brightness == Brightness.light;
+
+    final colorScheme = isLight
+        ? ColorScheme.light(
+            primary: p.cyanAccent,
+            onPrimary: p.onAccent,
+            surface: p.surface,
+            onSurface: p.textPrimary,
+            secondary: p.mintGreen,
+            onSecondary: Colors.white,
+            error: p.redError,
+          )
+        : ColorScheme.dark(
+            primary: p.cyanAccent,
+            onPrimary: p.onAccent,
+            surface: p.surface,
+            onSurface: p.textPrimary,
+            secondary: p.mintGreen,
+            error: p.redError,
+          );
+
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.background,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.cyanAccent,
-        surface: AppColors.surface,
-        onSurface: AppColors.textPrimary,
-        secondary: AppColors.mintGreen,
-      ),
+      brightness: p.brightness,
+      scaffoldBackgroundColor: p.background,
+      colorScheme: colorScheme,
       fontFamily: 'Roboto',
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        iconTheme: IconThemeData(color: p.textPrimary),
         titleTextStyle: TextStyle(
-          color: AppColors.textPrimary,
+          color: p.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.cyanAccent,
-        unselectedItemColor: AppColors.textSecondary,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: p.surface,
+        selectedItemColor: p.cyanAccent,
+        unselectedItemColor: p.textSecondary,
         elevation: 8,
         type: BottomNavigationBarType.fixed,
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surface,
-        elevation: 0,
+        color: p.surface,
+        elevation: isLight ? 1 : 0,
+        shadowColor: Colors.black.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.glassBorder),
+          side: BorderSide(color: p.glassBorder),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.surface,
+        surfaceTintColor: Colors.transparent,
+        textStyle: TextStyle(color: p.textPrimary, fontSize: 13),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: p.glassBorder),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: p.glassBorder),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.transparent,
         elevation: 0,
         height: 68,
-        indicatorColor: AppColors.cyanAccent.withValues(alpha: 0.16),
+        indicatorColor: p.cyanAccent.withValues(alpha: 0.16),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+            color: selected ? p.textPrimary : p.textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 24,
-            color: selected ? AppColors.cyanAccent : AppColors.textSecondary,
+            color: selected ? p.cyanAccent : p.textSecondary,
           );
         }),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surface,
-        side: const BorderSide(color: AppColors.glassBorder),
+        backgroundColor: p.surface,
+        side: BorderSide(color: p.glassBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        labelStyle: const TextStyle(
-          color: AppColors.textPrimary,
+        labelStyle: TextStyle(
+          color: p.textPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),

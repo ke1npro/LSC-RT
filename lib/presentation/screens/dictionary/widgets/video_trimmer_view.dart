@@ -428,14 +428,14 @@ class _VideoTrimmerViewState extends State<VideoTrimmerView> {
                 children: [
                   Text(
                     'Inicio: ${_formatSeconds(_startFrame)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
                     ),
                   ),
                   Text(
                     'Duración: ${_formatTrimDuration()} ($totalTrimmed frames)',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -443,7 +443,7 @@ class _VideoTrimmerViewState extends State<VideoTrimmerView> {
                   ),
                   Text(
                     'Fin: ${_formatSeconds(_endFrame)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
                     ),
@@ -473,7 +473,7 @@ class _VideoTrimmerViewState extends State<VideoTrimmerView> {
 
   Widget _buildVideoWithOverlay() {
     if (!_isPlayerInitialized || _controller == null) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
         ),

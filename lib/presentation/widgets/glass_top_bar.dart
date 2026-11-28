@@ -28,12 +28,12 @@ class GlassTopBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xF2121727),
+          color: AppColors.topBarSurface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColors.glassBorder),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: Colors.black.withValues(alpha: AppColors.isLight ? 0.08 : 0.35),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -73,7 +73,7 @@ class GlassTopBar extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -83,7 +83,7 @@ class GlassTopBar extends StatelessWidget {
                       if (subtitle != null)
                         Text(
                           subtitle!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
@@ -101,7 +101,7 @@ class GlassTopBar extends StatelessWidget {
                 // Botón alternar cámara
                 if (onSwitchCamera != null)
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.flip_camera_ios_rounded,
                       color: AppColors.cyanAccent,
                       size: 20,

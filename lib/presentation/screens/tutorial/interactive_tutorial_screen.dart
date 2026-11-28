@@ -39,7 +39,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  static const List<_TutorialStepData> _steps = [
+  List<_TutorialStepData> get _steps => [
     _TutorialStepData(
       icon: Icons.auto_awesome_rounded,
       accentColor: AppColors.cyanAccent,
@@ -146,7 +146,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
                     ),
                     child: Text(
                       '${_currentPage + 1} / ${_steps.length}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.cyanAccent,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -155,7 +155,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text(
+                    child: Text(
                       'Omitir',
                       style: TextStyle(
                         color: AppColors.textSecondary,
@@ -213,7 +213,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(color: AppColors.glassBorder),
+                          side: BorderSide(color: AppColors.glassBorder),
                           minimumSize: const Size.fromHeight(50),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -231,7 +231,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.cyanAccent,
-                        foregroundColor: Colors.black,
+                        foregroundColor: AppColors.onAccent,
                         minimumSize: const Size.fromHeight(50),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -323,7 +323,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
                 Text(
                   step.title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
@@ -333,7 +333,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
                 Text(
                   step.description,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 14,
                     height: 1.45,
@@ -363,7 +363,7 @@ class _InteractiveTutorialScreenState extends State<InteractiveTutorialScreen> {
                           Expanded(
                             child: Text(
                               point,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textPrimary,
                                 fontSize: 12.5,
                                 height: 1.35,

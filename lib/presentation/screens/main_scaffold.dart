@@ -24,12 +24,15 @@ class _MainScaffoldState extends State<MainScaffold> {
   bool _onboardingChecked = false;
   SettingsViewModel? _settingsVm;
 
-  List<Widget> _buildScreens() => [
-        const DictionaryScreen(),
-        TranslationScreen(isActiveTab: _currentIndex == 1),
-        const AvatarScreen(),
-        const TeachingScreen(),
-        const SettingsScreen(),
+  List<Widget> _buildScreens(String themeId) => [
+        DictionaryScreen(key: ValueKey('dict_$themeId')),
+        TranslationScreen(
+          key: ValueKey('trans_$themeId'),
+          isActiveTab: _currentIndex == 1,
+        ),
+        AvatarScreen(key: ValueKey('avatar_$themeId')),
+        TeachingScreen(key: ValueKey('teach_$themeId')),
+        SettingsScreen(key: ValueKey('settings_$themeId')),
       ];
 
   void _onTabSelected(int index) {
@@ -93,15 +96,18 @@ class _MainScaffoldState extends State<MainScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    final activeThemeId =
+        context.select<SettingsViewModel, String>((vm) => vm.appThemeId);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: IndexedStack(
         index: _currentIndex,
-        children: _buildScreens(),
+        children: _buildScreens(activeThemeId),
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xF2121727),
+        decoration: BoxDecoration(
+          color: AppColors.topBarSurface,
           border: Border(
             top: BorderSide(color: AppColors.glassBorder),
           ),

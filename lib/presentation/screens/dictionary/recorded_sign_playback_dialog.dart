@@ -108,7 +108,7 @@ class _RecordedSignPlaybackDialogState extends State<RecordedSignPlaybackDialog>
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xF2121727),
+          color: AppColors.topBarSurface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppColors.glassBorder),
         ),
@@ -126,7 +126,7 @@ class _RecordedSignPlaybackDialogState extends State<RecordedSignPlaybackDialog>
                       children: [
                         Text(
                           sign.word,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
@@ -144,7 +144,7 @@ class _RecordedSignPlaybackDialogState extends State<RecordedSignPlaybackDialog>
                               ),
                               child: Text(
                                 sign.category,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 11,
                                 ),
@@ -159,7 +159,7 @@ class _RecordedSignPlaybackDialogState extends State<RecordedSignPlaybackDialog>
                               ),
                               child: Text(
                                 sign.isBimanual ? '2 Manos' : '1 Mano',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.cyanAccent,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -188,14 +188,14 @@ class _RecordedSignPlaybackDialogState extends State<RecordedSignPlaybackDialog>
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                    icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
             ),
 
-            const Divider(color: AppColors.glassBorder, height: 1),
+            Divider(color: AppColors.glassBorder, height: 1),
 
             // Visor de landmarks con Two-Bone IK
             Container(
@@ -221,7 +221,7 @@ class _RecordedSignPlaybackDialogState extends State<RecordedSignPlaybackDialog>
                           ),
                         )
                       else
-                        const Center(
+                        Center(
                           child: Text(
                             'Sin datos de esqueleto',
                             style: TextStyle(color: AppColors.textSecondary),
@@ -286,14 +286,14 @@ class _RecordedSignPlaybackDialogState extends State<RecordedSignPlaybackDialog>
                       IconButton.filled(
                         style: IconButton.styleFrom(
                           backgroundColor: AppColors.cyanAccent,
-                          foregroundColor: Colors.black,
+                          foregroundColor: AppColors.onAccent,
                         ),
                         icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
                         onPressed: _togglePlayPause,
                       ),
                       Text(
                         '~${(sign.frameCount / sign.fps).toStringAsFixed(1)}s',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,
                         ),

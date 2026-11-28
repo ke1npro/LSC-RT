@@ -55,7 +55,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           children: [
             Text(
               'Diccionario con ${vm.allSigns.length} señas en formato JSON:',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
             Container(
@@ -69,7 +69,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               child: SingleChildScrollView(
                 child: Text(
                   jsonStr,
-                  style: const TextStyle(color: AppColors.cyanAccent, fontSize: 11, fontFamily: 'monospace'),
+                  style: TextStyle(color: AppColors.cyanAccent, fontSize: 11, fontFamily: 'monospace'),
                 ),
               ),
             ),
@@ -100,7 +100,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cerrar', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text('Cerrar', style: TextStyle(color: AppColors.textSecondary)),
           ),
         ],
       ),
@@ -119,7 +119,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Pega el contenido JSON del diccionario exportado previamente:',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
@@ -135,7 +135,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 fillColor: Colors.black26,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.glassBorder),
+                  borderSide: BorderSide(color: AppColors.glassBorder),
                 ),
               ),
             ),
@@ -144,12 +144,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text('Cancelar', style: TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.cyanAccent,
-              foregroundColor: Colors.black,
+              foregroundColor: AppColors.onAccent,
             ),
             onPressed: () async {
               try {
@@ -191,14 +191,14 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF161B2E),
         title: Text('¿Eliminar seña "${sign.word}"?', style: const TextStyle(color: Colors.white)),
-        content: const Text(
+        content: Text(
           'Esta acción eliminará permanentemente la seña del diccionario local.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text('Cancelar', style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -229,7 +229,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       backgroundColor: AppColors.background,
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.cyanAccent,
-        foregroundColor: Colors.black,
+        foregroundColor: AppColors.onAccent,
         icon: const Icon(Icons.add_a_photo_rounded),
         label: const Text(
           'Grabar Seña',
@@ -250,7 +250,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   children: [
                     Text(
                       '${vm.allSigns.length} señas registradas',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -260,12 +260,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                       children: [
                         IconButton(
                           tooltip: 'Exportar JSON',
-                          icon: const Icon(Icons.file_upload_outlined, color: AppColors.cyanAccent),
+                          icon: Icon(Icons.file_upload_outlined, color: AppColors.cyanAccent),
                           onPressed: vm.allSigns.isEmpty ? null : () => _exportDictionary(vm),
                         ),
                         IconButton(
                           tooltip: 'Importar JSON',
-                          icon: const Icon(Icons.file_download_outlined, color: AppColors.cyanAccent),
+                          icon: Icon(Icons.file_download_outlined, color: AppColors.cyanAccent),
                           onPressed: () => _importDictionary(vm),
                         ),
                       ],
@@ -281,11 +281,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   style: const TextStyle(color: Colors.white, fontSize: 14),
                   decoration: InputDecoration(
                     hintText: 'Buscar por seña o categoría...',
-                    hintStyle: const TextStyle(color: AppColors.textSecondary),
-                    prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textSecondary),
+                    hintStyle: TextStyle(color: AppColors.textSecondary),
+                    prefixIcon: Icon(Icons.search_rounded, color: AppColors.textSecondary),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, color: AppColors.textSecondary),
+                            icon: Icon(Icons.clear_rounded, color: AppColors.textSecondary),
                             onPressed: () {
                               _searchController.clear();
                               vm.setSearchQuery('');
@@ -296,7 +296,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                     fillColor: AppColors.surfaceGlass,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: AppColors.glassBorder),
+                      borderSide: BorderSide(color: AppColors.glassBorder),
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
@@ -418,10 +418,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               shape: BoxShape.circle,
               color: AppColors.cyanAccent.withValues(alpha: 0.12),
             ),
-            child: const Icon(Icons.menu_book_rounded, color: AppColors.cyanAccent, size: 36),
+            child: Icon(Icons.menu_book_rounded, color: AppColors.cyanAccent, size: 36),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             '0 palabras en el diccionario',
             style: TextStyle(
               color: AppColors.textPrimary,
@@ -430,7 +430,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'El sistema inicia en limpio. Comienza grabando tus propias señas desde la cámara con procesamiento offline y validación de calidad.',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -443,7 +443,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.cyanAccent,
-              foregroundColor: Colors.black,
+              foregroundColor: AppColors.onAccent,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: _openRecorder,
@@ -459,7 +459,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     return Container(
       padding: const EdgeInsets.all(32),
       alignment: Alignment.center,
-      child: const Text(
+      child: Text(
         'No se encontraron señas con los filtros seleccionados.',
         style: TextStyle(color: AppColors.textSecondary),
       ),
@@ -495,7 +495,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                     color: AppColors.cyanAccent.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.play_arrow_rounded,
                     color: AppColors.cyanAccent,
                     size: 28,
@@ -510,7 +510,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                     children: [
                       Text(
                         sign.word,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -528,7 +528,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             ),
                             child: Text(
                               sign.category,
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
+                              style: TextStyle(color: AppColors.textSecondary, fontSize: 10),
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -540,7 +540,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             ),
                             child: Text(
                               sign.isBimanual ? '2 Manos' : '1 Mano',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.cyanAccent,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -550,7 +550,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           const SizedBox(width: 6),
                           Text(
                             '$durationSec s (${sign.frameCount} fr)',
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
                           ),
                         ],
                       ),

@@ -249,7 +249,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0xF2121727),
+          color: AppColors.topBarSurface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.glassBorder),
         ),
@@ -317,7 +317,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xF2121727),
+        color: AppColors.topBarSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.glassBorder),
         boxShadow: [
@@ -330,10 +330,10 @@ class _TranslationScreenState extends State<TranslationScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.history_rounded,
+          Icon(Icons.history_rounded,
               color: AppColors.cyanAccent, size: 16),
           const SizedBox(width: 8),
-          const Text(
+          Text(
             'Últimas:',
             style: TextStyle(
               color: AppColors.textSecondary,
@@ -383,7 +383,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded,
+                icon: Icon(Icons.close_rounded,
                     color: AppColors.textSecondary, size: 16),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),

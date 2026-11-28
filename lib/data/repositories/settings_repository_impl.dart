@@ -1,4 +1,5 @@
 import '../../core/config/offline_video_config.dart';
+import '../../core/theme/app_colors.dart';
 import '../../domain/repositories/i_settings_repository.dart';
 import '../datasources/local_storage_datasource.dart';
 
@@ -14,6 +15,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   static const String _keyHasSeenOnboarding = 'has_seen_onboarding';
   static const String _keyOfflineVideoFps = 'offline_video_fps';
   static const String _keyOfflineQualityPreset = 'offline_quality_preset';
+  static const String _keyAppThemeId = 'app_theme_id';
 
   bool _showMediaPipeOverlay = true;
   bool _showFaceDetection = false;
@@ -24,6 +26,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   bool _hasSeenOnboarding = false;
   int _offlineVideoFps = OfflineVideoConfig.defaultFps;
   String _offlineQualityPreset = OfflineVideoConfig.defaultPreset;
+  String _appThemeId = AppColors.defaultThemeId;
 
   SettingsRepositoryImpl(this._localStorage);
 
@@ -55,6 +58,9 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   String get offlineQualityPreset => _offlineQualityPreset;
 
   @override
+  String get appThemeId => _appThemeId;
+
+  @override
   Future<void> initialize() async {
     _showMediaPipeOverlay =
         (await _localStorage.getBool(_keyShowOverlay)) ?? true;
@@ -78,6 +84,10 @@ class SettingsRepositoryImpl implements ISettingsRepository {
       (await _localStorage.getString(_keyOfflineQualityPreset)) ??
           OfflineVideoConfig.defaultPreset,
     );
+    _appThemeId = AppColors.sanitizeThemeId(
+      await _localStorage.getString(_keyAppThemeId),
+    );
+    AppColors.setActiveTheme(_appThemeId);
   }
 
   @override
@@ -132,5 +142,12 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   Future<void> setOfflineQualityPreset(String value) async {
     _offlineQualityPreset = OfflineVideoConfig.sanitizePreset(value);
     await _localStorage.setString(_keyOfflineQualityPreset, _offlineQualityPreset);
+  }
+
+  @override
+  Future<void> setAppThemeId(String value) async {
+    _appThemeId = AppColors.sanitizeThemeId(value);
+    AppColors.setActiveTheme(_appThemeId);
+    await _localStorage.setString(_keyAppThemeId, _appThemeId);
   }
 }

@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
 import 'core/utils/temp_media_sweeper.dart';
 import 'presentation/screens/main_scaffold.dart';
+import 'presentation/viewmodels/settings_viewmodel.dart';
 
 List<CameraDescription> _cameras = [];
 
@@ -30,11 +31,15 @@ class LscApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: AppProviders.buildProviders(_cameras),
-      child: MaterialApp(
-        title: 'LSC RT',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
-        home: const MainScaffold(),
+      child: Consumer<SettingsViewModel>(
+        builder: (context, settingsVm, _) {
+          return MaterialApp(
+            title: 'LSC RT',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.buildTheme(settingsVm.appThemeId),
+            home: const MainScaffold(),
+          );
+        },
       ),
     );
   }

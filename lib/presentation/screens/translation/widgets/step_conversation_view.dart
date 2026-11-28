@@ -4,7 +4,7 @@ import '../../../../core/config/offline_video_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/entities/conversation_turn.dart';
 import '../../../viewmodels/step_conversation_viewmodel.dart';
-import '../../../widgets/avatar/avatar_pose_painter.dart';
+import '../../../widgets/avatar/avatar_stage_viewport.dart';
 import '../../../widgets/camera_viewport.dart';
 import 'pre_process_video_trimmer.dart';
 
@@ -53,13 +53,13 @@ class _StepConversationViewState extends State<StepConversationView> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(Icons.forum_outlined,
+                  Icon(Icons.forum_outlined,
                       color: AppColors.cyanAccent, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Historial de conversación (${vm.history.length})',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -74,7 +74,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       onPressed: vm.clearHistory,
-                      child: const Text(
+                      child: Text(
                         'Limpiar',
                         style: TextStyle(
                           color: AppColors.redError,
@@ -93,7 +93,7 @@ class _StepConversationViewState extends State<StepConversationView> {
             ),
           ),
           if (vm.isHistoryExpanded) ...[
-            const Divider(height: 1, color: AppColors.glassBorder),
+            Divider(height: 1, color: AppColors.glassBorder),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 170),
               child: ListView.separated(
@@ -147,7 +147,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                 ),
                 Text(
                   turn.text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 13,
                   ),
@@ -251,7 +251,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                       IconButton(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        icon: const Icon(Icons.cameraswitch_rounded,
+                        icon: Icon(Icons.cameraswitch_rounded,
                             color: AppColors.cyanAccent, size: 20),
                         onPressed: () => vm.switchCamera(),
                       ),
@@ -267,7 +267,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                 child: Center(
                   child: Text(
                     '${vm.countdownSeconds}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.cyanAccent,
                       fontSize: 100,
                       fontWeight: FontWeight.w900,
@@ -408,7 +408,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                       ),
                       child: Text(
                         '${OfflineVideoConfig.labelForPreset(vm.activeQualityPreset)} · ${vm.activeProcessingFps} FPS',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.cyanAccent,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -434,14 +434,14 @@ class _StepConversationViewState extends State<StepConversationView> {
           margin: const EdgeInsets.symmetric(horizontal: 24),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: const Color(0xF2121727),
+            color: AppColors.topBarSurface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.glassBorder),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(
+              CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
                 strokeWidth: 4,
               ),
@@ -449,14 +449,14 @@ class _StepConversationViewState extends State<StepConversationView> {
               Text(
                 'Analizando grabación a ${vm.activeProcessingFps} FPS',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Extrayendo puntos de las manos y segmentando señas por puntos finales...',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -472,23 +472,23 @@ class _StepConversationViewState extends State<StepConversationView> {
                   value: (vm.processingPercent / 100.0).clamp(0.0, 1.0),
                   backgroundColor: AppColors.surfaceGlass,
                   valueColor:
-                      const AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
+                      AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
                   minHeight: 8,
                 ),
               ),
               const SizedBox(height: 10),
               Text(
                 '${vm.processedFrames} / ${vm.totalProcessingFrames} frames (${vm.processingPercent.toInt()}%)',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.cyanAccent,
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 18),
-              const Divider(height: 1, color: AppColors.glassBorder),
+              Divider(height: 1, color: AppColors.glassBorder),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Preset de calidad',
                 style: TextStyle(
                   color: AppColors.textSecondary,
@@ -524,7 +524,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: isSelected
-                                  ? Colors.black
+                                  ? AppColors.onAccent
                                   : AppColors.textPrimary,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -537,7 +537,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                 }).toList(),
               ),
               const SizedBox(height: 10),
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
@@ -559,7 +559,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                 ],
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 'FPS: 30 / 20 / 15',
                 style: TextStyle(
                   color: AppColors.textMuted,
@@ -590,16 +590,16 @@ class _StepConversationViewState extends State<StepConversationView> {
       context: context,
       barrierDismissible: true,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141A2C),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.glassBorder),
+          side: BorderSide(color: AppColors.glassBorder),
         ),
-        title: const Text(
+        title: Text(
           '¿Cancelar procesamiento?',
           style: TextStyle(color: AppColors.textPrimary),
         ),
-        content: const Text(
+        content: Text(
           'Se perderá el avance del análisis de video y tendrás que grabar la seña de nuevo.',
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
@@ -607,7 +607,7 @@ class _StepConversationViewState extends State<StepConversationView> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.cyanAccent,
-              foregroundColor: Colors.black,
+              foregroundColor: AppColors.onAccent,
             ),
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Seguir procesando'),
@@ -659,7 +659,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                         : AppColors.amberWarning,
                   ),
                   const SizedBox(width: 8),
-                  const Text(
+                  Text(
                     'Paso 2: Mensaje Traducido',
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -692,10 +692,10 @@ class _StepConversationViewState extends State<StepConversationView> {
                       .map(
                         (seg) => Chip(
                           backgroundColor: Colors.black26,
-                          side: const BorderSide(color: AppColors.glassBorder),
+                          side: BorderSide(color: AppColors.glassBorder),
                           label: Text(
                             '${seg.word} (${seg.confidencePercent}%)',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.cyanAccent,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -709,7 +709,7 @@ class _StepConversationViewState extends State<StepConversationView> {
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.cyanAccent,
-                    side: const BorderSide(color: AppColors.cyanAccent),
+                    side: BorderSide(color: AppColors.cyanAccent),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -726,7 +726,7 @@ class _StepConversationViewState extends State<StepConversationView> {
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.cyanAccent,
-            foregroundColor: Colors.black,
+            foregroundColor: AppColors.onAccent,
             minimumSize: const Size.fromHeight(52),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -746,7 +746,7 @@ class _StepConversationViewState extends State<StepConversationView> {
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.textPrimary,
-            side: const BorderSide(color: AppColors.glassBorder),
+            side: BorderSide(color: AppColors.glassBorder),
             minimumSize: const Size.fromHeight(48),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -767,7 +767,7 @@ class _StepConversationViewState extends State<StepConversationView> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
+        Text(
           'Paso 3: Escribe tu respuesta',
           style: TextStyle(
             color: AppColors.textPrimary,
@@ -776,7 +776,7 @@ class _StepConversationViewState extends State<StepConversationView> {
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'La app buscará frases y palabras de tu diccionario para animar la respuesta en el Avatar.',
           style: TextStyle(
             color: AppColors.textSecondary,
@@ -792,16 +792,16 @@ class _StepConversationViewState extends State<StepConversationView> {
           style: const TextStyle(color: Colors.white, fontSize: 16),
           decoration: InputDecoration(
             hintText: 'Ej. Buenos días gracias...',
-            hintStyle: const TextStyle(color: AppColors.textMuted),
+            hintStyle: TextStyle(color: AppColors.textMuted),
             filled: true,
             fillColor: AppColors.surfaceGlass,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.glassBorder),
+              borderSide: BorderSide(color: AppColors.glassBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.cyanAccent),
+              borderSide: BorderSide(color: AppColors.cyanAccent),
             ),
           ),
         ),
@@ -809,12 +809,12 @@ class _StepConversationViewState extends State<StepConversationView> {
           const SizedBox(height: 10),
           Text(
             vm.errorMessage!,
-            style: const TextStyle(color: AppColors.redError, fontSize: 12),
+            style: TextStyle(color: AppColors.redError, fontSize: 12),
           ),
         ],
         if (dictWords.isNotEmpty) ...[
           const SizedBox(height: 18),
-          const Text(
+          Text(
             'Señas disponibles en tu diccionario (toca para agregar):',
             style: TextStyle(
               color: AppColors.textSecondary,
@@ -830,10 +830,10 @@ class _StepConversationViewState extends State<StepConversationView> {
                 .map(
                   (w) => ActionChip(
                     backgroundColor: AppColors.surface,
-                    side: const BorderSide(color: AppColors.glassBorder),
+                    side: BorderSide(color: AppColors.glassBorder),
                     label: Text(
                       w,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.cyanAccent,
                         fontSize: 12,
                       ),
@@ -854,7 +854,7 @@ class _StepConversationViewState extends State<StepConversationView> {
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.cyanAccent,
-            foregroundColor: Colors.black,
+            foregroundColor: AppColors.onAccent,
             minimumSize: const Size.fromHeight(52),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -871,16 +871,15 @@ class _StepConversationViewState extends State<StepConversationView> {
     );
   }
 
-  // PASO 4: REPRODUCCIÓN DE RESPUESTA EN AVATAR / ESQUELETO
+  // PASO 4: REPRODUCCIÓN DE RESPUESTA EN AVATAR DE ESTUDIO
   Widget _buildAvatarPlaybackPhase(StepConversationViewModel vm) {
     final response = vm.composedResponse;
     final hasAnimation = vm.totalPlaybackFrames > 0;
-    final activeWord = vm.currentPlayingWord;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       children: [
-        const Text(
+        Text(
           'Paso 4: Respuesta en Señas (Avatar)',
           style: TextStyle(
             color: AppColors.textPrimary,
@@ -889,102 +888,61 @@ class _StepConversationViewState extends State<StepConversationView> {
           ),
         ),
         const SizedBox(height: 10),
-        Container(
-          height: 330,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF151D33), Color(0xFF0B1020)],
-            ),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: AppColors.cyanAccent.withValues(alpha: 0.2),
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: hasAnimation
-                ? Builder(
-                    builder: (context) {
-                      final avatarFrame = vm.buildCurrentAvatarFrame();
-                      return Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (avatarFrame != null)
-                            CustomPaint(
-                              size: Size.infinite,
-                              painter: AvatarPosePainter(
-                                frame: avatarFrame,
-                                theme: vm.avatarTheme,
-                              ),
-                            ),
-                        if (activeWord.isNotEmpty)
-                          Positioned(
-                            top: 12,
-                            left: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: AppColors.cyanAccent.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.cyanAccent),
-                              ),
-                              child: Text(
-                                activeWord,
-                                style: const TextStyle(
-                                  color: AppColors.cyanAccent,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+        SizedBox(
+          height: 345,
+          child: AvatarStageViewport(
+            frame: hasAnimation ? vm.buildCurrentAvatarFrame() : null,
+            theme: vm.avatarTheme,
+            cameraAnchor: hasAnimation ? vm.activeCameraAnchor : null,
+            words: hasAnimation ? vm.activeWordLabels : const [],
+            activeWordIndex: vm.currentPlayingWordIndex,
+            fallbackSubtitle:
+                'Ninguna de las palabras escritas tiene seña grabada aún en tu diccionario.',
+            overlayControls: hasAnimation
+                ? Positioned(
+                    bottom: 10,
+                    right: 10,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            backgroundColor:
+                                Colors.black.withValues(alpha: 0.45),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            minimumSize: Size.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                        Positioned(
-                          bottom: 10,
-                          right: 10,
-                          child: Row(
-                            children: [
-                              TextButton(
-                                onPressed: vm.cyclePlaybackSpeed,
-                                child: Text(
-                                  '${vm.playbackSpeed}x',
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              IconButton.filled(
-                                style: IconButton.styleFrom(
-                                  backgroundColor: AppColors.cyanAccent,
-                                  foregroundColor: Colors.black,
-                                ),
-                                icon: Icon(
-                                  vm.isPlayingAvatar
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                ),
-                                onPressed: vm.toggleAvatarPlayPause,
-                              ),
-                            ],
+                          onPressed: vm.cyclePlaybackSpeed,
+                          child: Text(
+                            '${vm.playbackSpeed}x',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 6),
+                        IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.cyanAccent,
+                            foregroundColor: AppColors.onAccent,
+                          ),
+                          icon: Icon(
+                            vm.isPlayingAvatar
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                          ),
+                          onPressed: vm.toggleAvatarPlayPause,
+                        ),
                       ],
-                    );
-                  },
-                )
-              : const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Ninguna de las palabras escritas tiene seña grabada aún en tu diccionario.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textSecondary),
                     ),
-                  ),
-                ),
+                  )
+                : null,
           ),
         ),
         if (response != null && response.missingWords.isNotEmpty) ...[
@@ -999,13 +957,13 @@ class _StepConversationViewState extends State<StepConversationView> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded,
+                Icon(Icons.warning_amber_rounded,
                     color: AppColors.amberWarning, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Sin seña grabada aún: ${response.missingWords.join(", ")}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.amberWarning,
                       fontSize: 12,
                     ),
@@ -1019,7 +977,7 @@ class _StepConversationViewState extends State<StepConversationView> {
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.cyanAccent,
-            foregroundColor: Colors.black,
+            foregroundColor: AppColors.onAccent,
             minimumSize: const Size.fromHeight(52),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),

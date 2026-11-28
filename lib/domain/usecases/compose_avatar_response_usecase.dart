@@ -102,37 +102,46 @@ class ComposeAvatarResponseUseCase {
 
     final synthesized = <SignFrameLandmarks>[];
     final wordStartFrames = <int>[];
-    const int frameStepMs = 33;
+    int elapsedMs = 0;
 
     for (int sIdx = 0; sIdx < matchedSigns.length; sIdx++) {
       final sign = matchedSigns[sIdx];
       wordStartFrames.add(synthesized.length);
+      final signFps = sign.fps > 1.0 ? sign.fps : 20.0;
+      final signStepMs = (1000.0 / signFps).round().clamp(16, 200);
 
       for (final frame in sign.frames) {
         final idx = synthesized.length;
         synthesized.add(
           SignFrameLandmarks(
             frameIndex: idx,
-            timestampMs: idx * frameStepMs,
+            timestampMs: elapsedMs,
             hands: frame.hands,
           ),
         );
+        elapsedMs += signStepMs;
       }
 
       if (sIdx < matchedSigns.length - 1 &&
           sign.frames.isNotEmpty &&
           matchedSigns[sIdx + 1].frames.isNotEmpty &&
           transitionFrames > 0) {
+        final nextSign = matchedSigns[sIdx + 1];
+        final nextFps = nextSign.fps > 1.0 ? nextSign.fps : 20.0;
+        final avgFps = (signFps + nextFps) * 0.5;
+        final blendStepMs = (1000.0 / avgFps).round().clamp(16, 200);
         final lastFrame = sign.frames.last;
-        final nextFirstFrame = matchedSigns[sIdx + 1].frames.first;
+        final nextFirstFrame = nextSign.frames.first;
         final blend = _blendFrames(
           from: lastFrame,
           to: nextFirstFrame,
           steps: transitionFrames,
           startIndex: synthesized.length,
-          frameStepMs: frameStepMs,
+          startTimestampMs: elapsedMs,
+          frameStepMs: blendStepMs,
         );
         synthesized.addAll(blend);
+        elapsedMs += blend.length * blendStepMs;
       }
     }
 
@@ -150,6 +159,7 @@ class ComposeAvatarResponseUseCase {
     required SignFrameLandmarks to,
     required int steps,
     required int startIndex,
+    required int startTimestampMs,
     required int frameStepMs,
   }) {
     final fromValid = from.hands.where((h) => h.isValid).toList();
@@ -194,7 +204,7 @@ class ComposeAvatarResponseUseCase {
       blended.add(
         SignFrameLandmarks(
           frameIndex: frameIdx,
-          timestampMs: frameIdx * frameStepMs,
+          timestampMs: startTimestampMs + (s - 1) * frameStepMs,
           hands: interpHands,
         ),
       );

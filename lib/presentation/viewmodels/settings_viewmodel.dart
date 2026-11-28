@@ -30,6 +30,7 @@ class SettingsViewModel extends ChangeNotifier {
   bool get hasSeenOnboarding => _settingsRepository.hasSeenOnboarding;
   int get offlineVideoFps => _settingsRepository.offlineVideoFps;
   String get offlineQualityPreset => _settingsRepository.offlineQualityPreset;
+  String get appThemeId => _settingsRepository.appThemeId;
 
   // Estado del Dataset y Overrides
   int get factorySignsCount => _signRepository.factorySignsCount;
@@ -91,6 +92,12 @@ class SettingsViewModel extends ChangeNotifier {
 
   Future<void> setOfflineQualityPreset(String value) async {
     await _settingsRepository.setOfflineQualityPreset(value);
+    notifyListeners();
+  }
+
+  /// Cambia el tema visual global de la aplicación y persiste la elección.
+  Future<void> setAppThemeId(String value) async {
+    await _settingsRepository.setAppThemeId(value);
     notifyListeners();
   }
 

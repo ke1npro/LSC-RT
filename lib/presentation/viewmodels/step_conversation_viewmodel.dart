@@ -88,13 +88,15 @@ class StepConversationViewModel extends ChangeNotifier {
   // Respuesta Texto -> Avatar
   ComposedAvatarResponse? _composedResponse;
   List<SignFrameLandmarks> _activePlaybackFrames = const [];
+  List<AvatarFrame> _activeAvatarFrames = const [];
+  AvatarCameraAnchor? _activeCameraAnchor;
   List<int> _activeWordStartFrames = const [];
   List<String> _activeWordLabels = const [];
   int _playbackFrameIndex = 0;
   bool _isPlayingAvatar = false;
   double _playbackSpeed = 1.0;
   Timer? _playbackTimer;
-  final AvatarTheme _avatarTheme = AvatarTheme.character().copyWith(
+  final AvatarTheme _avatarTheme = AvatarTheme.interpreter().copyWith(
     sourceAspect: SignFrameAvatarAdapter.portraitSourceAspect,
     showTrail: false,
   );
@@ -122,6 +124,8 @@ class StepConversationViewModel extends ChangeNotifier {
   bool get isPlayingAvatar => _isPlayingAvatar;
   double get playbackSpeed => _playbackSpeed;
   AvatarTheme get avatarTheme => _avatarTheme;
+  AvatarCameraAnchor? get activeCameraAnchor => _activeCameraAnchor;
+  List<String> get activeWordLabels => List.unmodifiable(_activeWordLabels);
   List<ConversationTurn> get history => List.unmodifiable(_history);
   bool get isHistoryExpanded => _isHistoryExpanded;
   String? get errorMessage => _errorMessage;
@@ -135,24 +139,26 @@ class StepConversationViewModel extends ChangeNotifier {
   bool get isCameraPermissionDenied => cameraDataSource.isPermissionDenied;
   String? get cameraErrorMessage => cameraDataSource.errorMessage;
 
-  String get currentPlayingWord {
-    if (_activeWordLabels.isEmpty || _activeWordStartFrames.isEmpty) return '';
+  int get currentPlayingWordIndex {
+    if (_activeWordLabels.isEmpty || _activeWordStartFrames.isEmpty) return 0;
     for (int i = _activeWordStartFrames.length - 1; i >= 0; i--) {
       if (_playbackFrameIndex >= _activeWordStartFrames[i]) {
-        return _activeWordLabels[i];
+        return i.clamp(0, _activeWordLabels.length - 1);
       }
     }
-    return _activeWordLabels.first;
+    return 0;
   }
 
-  /// Construye el cuadro ilustrado del Avatar para el fotograma actual.
+  String get currentPlayingWord {
+    if (_activeWordLabels.isEmpty) return '';
+    return _activeWordLabels[currentPlayingWordIndex];
+  }
+
+  /// Retorna el cuadro ilustrado precalculado (o nulo para mostrar pose en reposo).
   AvatarFrame? buildCurrentAvatarFrame() {
-    if (_activePlaybackFrames.isEmpty) return null;
-    final idx = _playbackFrameIndex.clamp(0, _activePlaybackFrames.length - 1);
-    return SignFrameAvatarAdapter.toAvatarFrame(
-      _activePlaybackFrames[idx],
-      resolveBodyPoseUseCase,
-    );
+    if (_activeAvatarFrames.isEmpty) return null;
+    final idx = _playbackFrameIndex.clamp(0, _activeAvatarFrames.length - 1);
+    return _activeAvatarFrames[idx];
   }
 
   BodyPose? buildCurrentAvatarPose(Size size) {
@@ -547,6 +553,12 @@ class StepConversationViewModel extends ChangeNotifier {
     _stopAvatarLoop();
     resolveBodyPoseUseCase.reset();
     _activePlaybackFrames = frames;
+    _activeAvatarFrames = frames
+        .map((f) => SignFrameAvatarAdapter.toAvatarFrame(f, resolveBodyPoseUseCase))
+        .toList(growable: false);
+    _activeCameraAnchor = _activeAvatarFrames.isNotEmpty
+        ? AvatarCameraAnchor.fromFrames(_activeAvatarFrames)
+        : null;
     _activeWordStartFrames = wordStartFrames;
     _activeWordLabels = wordLabels;
     _playbackFrameIndex = 0;
@@ -555,17 +567,37 @@ class StepConversationViewModel extends ChangeNotifier {
     }
   }
 
+  int _currentFrameDurationMs() {
+    if (_activePlaybackFrames.length < 2) return 50;
+    final idx = _playbackFrameIndex.clamp(0, _activePlaybackFrames.length - 1);
+    if (idx + 1 >= _activePlaybackFrames.length) {
+      return 420; // Pausa breve al cerrar el ciclo antes de repetir.
+    }
+    final rawDelta = _activePlaybackFrames[idx + 1].timestampMs -
+        _activePlaybackFrames[idx].timestampMs;
+    if (rawDelta <= 0 || rawDelta > 250) return 50;
+    return rawDelta;
+  }
+
   void _startAvatarLoop() {
     _playbackTimer?.cancel();
     if (_activePlaybackFrames.isEmpty) return;
 
     _isPlayingAvatar = true;
-    final intervalMs = (33.0 / _playbackSpeed).round().clamp(16, 120);
-    _playbackTimer = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
-      if (_activePlaybackFrames.isEmpty) return;
+    _scheduleNextAvatarTick();
+  }
+
+  void _scheduleNextAvatarTick() {
+    _playbackTimer?.cancel();
+    if (!_isPlayingAvatar || _activePlaybackFrames.isEmpty) return;
+    final intervalMs =
+        (_currentFrameDurationMs() / _playbackSpeed).round().clamp(14, 600);
+    _playbackTimer = Timer(Duration(milliseconds: intervalMs), () {
+      if (!_isPlayingAvatar || _activePlaybackFrames.isEmpty) return;
       _playbackFrameIndex =
           (_playbackFrameIndex + 1) % _activePlaybackFrames.length;
       notifyListeners();
+      _scheduleNextAvatarTick();
     });
   }
 
@@ -628,6 +660,8 @@ class StepConversationViewModel extends ChangeNotifier {
     _lastTranslationResult = null;
     _composedResponse = null;
     _activePlaybackFrames = const [];
+    _activeAvatarFrames = const [];
+    _activeCameraAnchor = null;
     _activeWordStartFrames = const [];
     _activeWordLabels = const [];
     _errorMessage = null;

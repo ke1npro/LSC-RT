@@ -65,7 +65,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
           SafeArea(
             child: RefreshIndicator(
               color: AppColors.cyanAccent,
-              backgroundColor: const Color(0xFF121727),
+              backgroundColor: AppColors.surface,
               onRefresh: () => avatarVm.refresh(),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -99,7 +99,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
               actions: [
                 IconButton(
                   icon: avatarVm.isRefreshing
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
@@ -107,7 +107,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                             color: AppColors.cyanAccent,
                           ),
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.refresh_rounded,
                           color: AppColors.cyanAccent,
                           size: 20,
@@ -143,7 +143,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xF2121727),
+                        color: AppColors.topBarSurface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: AppColors.cyanAccent.withValues(alpha: 0.6),
@@ -172,7 +172,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                               color: AppColors.mintGreen.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.check_circle_rounded,
                               color: AppColors.mintGreen,
                               size: 16,
@@ -182,7 +182,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                           Flexible(
                             child: Text(
                               _toastMessage ?? '',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textPrimary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -233,10 +233,10 @@ class _AvatarScreenState extends State<AvatarScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.edit_note_rounded,
+              Icon(Icons.edit_note_rounded,
                   color: AppColors.cyanAccent, size: 20),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Frase para el Avatar',
                 style: TextStyle(
                   color: AppColors.textPrimary,
@@ -254,7 +254,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
+                  child: Text(
                     'Limpiar',
                     style: TextStyle(
                       color: AppColors.redError,
@@ -273,12 +273,12 @@ class _AvatarScreenState extends State<AvatarScreen> {
             constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.25),
+              color: AppColors.background,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.glassBorder),
             ),
             child: !hasWords
-                ? const Center(
+                ? Center(
                     child: Text(
                       'Toca las palabras inferiores para componer una secuencia en LSC.',
                       textAlign: TextAlign.center,
@@ -297,7 +297,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                       return Chip(
                         label: Text(
                           sign.displayName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
@@ -305,7 +305,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                         ),
                         backgroundColor:
                             AppColors.cyanAccent.withValues(alpha: 0.18),
-                        side: const BorderSide(
+                        side: BorderSide(
                             color: AppColors.cyanAccent, width: 1),
                         deleteIcon: const Icon(Icons.close_rounded, size: 16),
                         deleteIconColor: AppColors.textSecondary,
@@ -340,8 +340,8 @@ class _AvatarScreenState extends State<AvatarScreen> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.cyanAccent,
-                foregroundColor: Colors.black,
-                disabledBackgroundColor: Colors.white.withValues(alpha: 0.05),
+                foregroundColor: AppColors.onAccent,
+                disabledBackgroundColor: AppColors.surfaceGlassLight,
                 disabledForegroundColor: AppColors.textMuted,
                 elevation: hasWords ? 4 : 0,
                 shape: RoundedRectangleBorder(
@@ -360,7 +360,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Encabezado visual para destacar el buscador
-        const Row(
+        Row(
           children: [
             Icon(Icons.search_rounded, color: AppColors.cyanAccent, size: 16),
             SizedBox(width: 8),
@@ -391,7 +391,8 @@ class _AvatarScreenState extends State<AvatarScreen> {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
+                color: Colors.black
+                    .withValues(alpha: AppColors.isLight ? 0.06 : 0.25),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -400,16 +401,16 @@ class _AvatarScreenState extends State<AvatarScreen> {
           child: TextField(
             controller: _searchController,
             onChanged: (val) => viewModel.setSearchQuery(val),
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
             decoration: InputDecoration(
               hintText: 'Buscar seña por palabra (ej. Buenos días, Gracias...)',
               hintStyle:
-                  const TextStyle(color: AppColors.textMuted, fontSize: 12),
-              prefixIcon: const Icon(Icons.search_rounded,
+                  TextStyle(color: AppColors.textMuted, fontSize: 12),
+              prefixIcon: Icon(Icons.search_rounded,
                   color: AppColors.cyanAccent, size: 20),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear_rounded,
+                      icon: Icon(Icons.clear_rounded,
                           color: AppColors.textSecondary, size: 18),
                       onPressed: () {
                         _searchController.clear();
@@ -440,7 +441,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                   cat,
                   style: TextStyle(
                     color:
-                        isSelected ? Colors.black : AppColors.textSecondary,
+                        isSelected ? AppColors.onAccent : AppColors.textSecondary,
                     fontSize: 12,
                     fontWeight:
                         isSelected ? FontWeight.bold : FontWeight.normal,
@@ -472,7 +473,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
       return Container(
         padding: const EdgeInsets.all(32),
         alignment: Alignment.center,
-        child: const Text(
+        child: Text(
           'No se encontraron señas con ese criterio.',
           style: TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
@@ -484,7 +485,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'PALABRAS DISPONIBLES',
               style: TextStyle(
                 color: AppColors.cyanAccent,
@@ -496,7 +497,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
             const Spacer(),
             Text(
               '${signs.length} señas',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 11,
               ),
@@ -551,14 +552,14 @@ class _AvatarScreenState extends State<AvatarScreen> {
             const SizedBox(width: 8),
             Text(
               sign.displayName,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(
+            Icon(
               Icons.add_rounded,
               color: AppColors.cyanAccent,
               size: 16,

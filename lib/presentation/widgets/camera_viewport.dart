@@ -106,14 +106,14 @@ class CameraViewport extends StatelessWidget {
                 width: 1.5,
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.no_photography_outlined,
               color: AppColors.amberWarning,
               size: 42,
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Permiso de Cámara Denegado',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -124,7 +124,7 @@ class CameraViewport extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'LSC RT requiere acceso a la cámara para detectar la postura de las manos y el rostro. Concede el permiso en los ajustes de tu dispositivo para continuar.',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -138,7 +138,7 @@ class CameraViewport extends StatelessWidget {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.cyanAccent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.onAccent,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -158,7 +158,7 @@ class CameraViewport extends StatelessWidget {
     }
 
     if (isSwitching) {
-      return const Column(
+      return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           CircularProgressIndicator(
@@ -201,14 +201,14 @@ class CameraViewport extends StatelessWidget {
                 width: 1.5,
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.videocam_off_outlined,
               color: AppColors.redError,
               size: 42,
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Cámara no disponible',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -221,7 +221,7 @@ class CameraViewport extends StatelessWidget {
           Text(
             errorMessage!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
               height: 1.4,
@@ -232,7 +232,7 @@ class CameraViewport extends StatelessWidget {
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.cyanAccent,
-                side: const BorderSide(color: AppColors.cyanAccent),
+                side: BorderSide(color: AppColors.cyanAccent),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -246,7 +246,7 @@ class CameraViewport extends StatelessWidget {
       );
     }
 
-    return const Column(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         CircularProgressIndicator(

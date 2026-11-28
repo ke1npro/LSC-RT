@@ -120,7 +120,7 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
-        const Text(
+        Text(
           'Recortar grabación antes de procesar',
           style: TextStyle(
             color: AppColors.textPrimary,
@@ -129,7 +129,7 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Ajusta el inicio y el final para analizar solo la parte con señas.',
           style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
         ),
@@ -217,7 +217,7 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
                             ),
                             child: Text(
                               'Recorte: ${_fmtSeconds(trimDurationMs)} / ${_fmtSeconds(_durationMs)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.cyanAccent,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -228,7 +228,7 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
                       ],
                     ),
                   )
-                : const Center(
+                : Center(
                     child: CircularProgressIndicator(
                       color: AppColors.cyanAccent,
                     ),
@@ -242,14 +242,14 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
             children: [
               Text(
                 'Inicio: ${_fmtSeconds(_startMs)}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
                 ),
               ),
               Text(
                 'Fin: ${_fmtSeconds(_endMs)}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
                 ),
@@ -283,7 +283,7 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.redError,
-                  side: const BorderSide(color: AppColors.redError),
+                  side: BorderSide(color: AppColors.redError),
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -300,7 +300,7 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.cyanAccent,
-                  foregroundColor: Colors.black,
+                  foregroundColor: AppColors.onAccent,
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

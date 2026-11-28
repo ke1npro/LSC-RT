@@ -114,7 +114,7 @@ class _PracticeAttemptPlayerState extends State<PracticeAttemptPlayer> {
                   ),
                 )
               else
-                const Center(
+                Center(
                   child: CircularProgressIndicator(
                     valueColor: AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
                   ),

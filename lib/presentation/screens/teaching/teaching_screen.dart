@@ -81,7 +81,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: AppColors.glassBorder),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(Icons.school_rounded,
                             color: AppColors.cyanAccent, size: 28),
@@ -127,17 +127,17 @@ class _TeachingScreenState extends State<TeachingScreen> {
                     child: TextField(
                       controller: _searchController,
                       onChanged: (val) => vm.setSearchQuery(val),
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: AppColors.textPrimary, fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'Buscar seña para practicar...',
-                        hintStyle: const TextStyle(
+                        hintStyle: TextStyle(
                             color: AppColors.textMuted, fontSize: 13),
-                        prefixIcon: const Icon(Icons.search_rounded,
+                        prefixIcon: Icon(Icons.search_rounded,
                             color: AppColors.textSecondary, size: 20),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear_rounded,
+                                icon: Icon(Icons.clear_rounded,
                                     color: AppColors.textSecondary, size: 18),
                                 onPressed: () {
                                   _searchController.clear();
@@ -168,7 +168,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                             cat,
                             style: TextStyle(
                               color: isSelected
-                                  ? Colors.black
+                                  ? AppColors.onAccent
                                   : AppColors.textSecondary,
                               fontSize: 12,
                               fontWeight: isSelected
@@ -198,7 +198,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                   if (vm.dictionaryRepository.allSigns.isEmpty)
                     _buildEmptyDictionaryBanner()
                   else if (signs.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(32),
                       child: Center(
                         child: Text(
@@ -237,7 +237,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.glassBorder),
       ),
-      child: const Column(
+      child: Column(
         children: [
           Icon(Icons.menu_book_rounded, color: AppColors.cyanAccent, size: 40),
           SizedBox(height: 12),
@@ -292,7 +292,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                     color: AppColors.cyanAccent.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.school_rounded,
                     color: AppColors.cyanAccent,
                     size: 24,
@@ -305,7 +305,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                     children: [
                       Text(
                         sign.word,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -316,7 +316,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                         children: [
                           Text(
                             sign.category,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 12,
                             ),
@@ -324,7 +324,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                           const SizedBox(width: 8),
                           Text(
                             sign.isBimanual ? '2 Manos' : '1 Mano',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.cyanAccent,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -333,7 +333,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                           const SizedBox(width: 8),
                           Text(
                             '${durationSec}s',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 11,
                             ),
@@ -343,7 +343,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   color: AppColors.textSecondary,
                   size: 16,
@@ -364,14 +364,14 @@ class _TeachingScreenState extends State<TeachingScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xF2121727),
+        backgroundColor: AppColors.topBarSurface,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: () => vm.backToCatalog(),
         ),
         title: Text(
           'Estudiar: ${sign.word}',
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -380,10 +380,10 @@ class _TeachingScreenState extends State<TeachingScreen> {
         actions: [
           TextButton.icon(
             onPressed: () => vm.cycleDemoSpeed(),
-            icon: const Icon(Icons.speed_rounded, color: AppColors.cyanAccent, size: 18),
+            icon: Icon(Icons.speed_rounded, color: AppColors.cyanAccent, size: 18),
             label: Text(
               '${vm.demoSpeed}x',
-              style: const TextStyle(color: AppColors.cyanAccent),
+              style: TextStyle(color: AppColors.cyanAccent),
             ),
           ),
         ],
@@ -418,7 +418,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                             ),
                           )
                         else
-                          const Center(
+                          Center(
                             child: Text(
                               'Sin fotogramas de referencia',
                               style: TextStyle(color: AppColors.textSecondary),
@@ -455,7 +455,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
               child: Column(
                 children: [
-                  const Text(
+                  Text(
                     'Observa la postura y trayectoria de la seña guía. Cuando estés listo, graba tu práctica de hasta 6 segundos.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -468,7 +468,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.cyanAccent,
-                      foregroundColor: Colors.black,
+                      foregroundColor: AppColors.onAccent,
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -498,16 +498,16 @@ class _TeachingScreenState extends State<TeachingScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xF2121727),
+        backgroundColor: AppColors.topBarSurface,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: vm.mode == TeachingMode.practiceRecording
               ? null
               : () => vm.backToDemonstration(),
         ),
         title: Text(
           'Practicar: ${sign?.word ?? ""}',
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -516,7 +516,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
         actions: [
           if (vm.mode == TeachingMode.practiceReady)
             IconButton(
-              icon: const Icon(Icons.cameraswitch_rounded,
+              icon: Icon(Icons.cameraswitch_rounded,
                   color: AppColors.cyanAccent),
               onPressed: () => vm.switchCamera(),
             ),
@@ -567,7 +567,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                       ),
                       child: Text(
                         (sign?.isBimanual ?? false) ? '2 Manos' : '1 Mano',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.cyanAccent,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -586,7 +586,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                 child: Center(
                   child: Text(
                     '${vm.countdownSeconds}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.cyanAccent,
                       fontSize: 110,
                       fontWeight: FontWeight.w900,
@@ -695,19 +695,19 @@ class _TeachingScreenState extends State<TeachingScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 24),
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: const Color(0xF2121727),
+            color: AppColors.topBarSurface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.glassBorder),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(
+              CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
                 strokeWidth: 4,
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Evaluando tu práctica offline',
                 style: TextStyle(
                   color: AppColors.textPrimary,
@@ -716,7 +716,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Analizando postura y trayectoria cuadro a cuadro con MediaPipe...',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -732,14 +732,14 @@ class _TeachingScreenState extends State<TeachingScreen> {
                   value: (vm.processingPercent / 100.0).clamp(0.0, 1.0),
                   backgroundColor: AppColors.surfaceGlass,
                   valueColor:
-                      const AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
+                      AlwaysStoppedAnimation<Color>(AppColors.cyanAccent),
                   minHeight: 8,
                 ),
               ),
               const SizedBox(height: 10),
               Text(
                 '${vm.processedFrames} / ${vm.totalProcessingFrames} frames (${vm.processingPercent.toInt()}%)',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.cyanAccent,
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
@@ -791,14 +791,14 @@ class _TeachingScreenState extends State<TeachingScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xF2121727),
+        backgroundColor: AppColors.topBarSurface,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: () => vm.backToCatalog(),
         ),
         title: Text(
           'Resultado: ${sign.word}',
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -845,7 +845,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Confianza de Ejecución',
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -856,7 +856,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                   Text(
                     result.feedbackMessage,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 13,
                       height: 1.4,
@@ -881,7 +881,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.lightbulb_outline_rounded,
                       color: AppColors.cyanAccent,
                       size: 20,
@@ -890,7 +890,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
                     Expanded(
                       child: Text(
                         result.alternativeSuggestionMessage!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 13,
                           height: 1.4,
@@ -930,7 +930,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
 
             // Reproductor del intento con overlay de MediaPipe
             if (vm.attemptTempVideoPath != null) ...[
-              const Text(
+              Text(
                 'Revisión de tu Grabación',
                 style: TextStyle(
                   color: AppColors.textPrimary,
@@ -950,7 +950,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.cyanAccent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.onAccent,
                 minimumSize: const Size.fromHeight(50),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -967,7 +967,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.glassBorder),
+                side: BorderSide(color: AppColors.glassBorder),
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1006,7 +1006,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                   ),
@@ -1017,7 +1017,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
           const SizedBox(height: 8),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -1026,7 +1026,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
           if (subtitle != null)
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 11,
               ),

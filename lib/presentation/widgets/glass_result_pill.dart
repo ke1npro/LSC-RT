@@ -21,7 +21,7 @@ class GlassResultPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xF2121727),
+        color: AppColors.topBarSurface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.glassBorder),
         boxShadow: [
@@ -80,7 +80,7 @@ class GlassResultPill extends StatelessWidget {
                               : (prediction != null && prediction!.isRecognized)
                                   ? 'Seña Detectada'
                                   : 'Analizando postura...',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -106,7 +106,7 @@ class GlassResultPill extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Coincidencia: ${(prediction!.confidence * 100).toStringAsFixed(0)}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 11,
                         ),
@@ -116,7 +116,7 @@ class GlassResultPill extends StatelessWidget {
                         isDictionaryEmpty
                             ? 'Graba tus señas en la pestaña Diccionario'
                             : 'Coloca tu mano frente a la cámara',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 11,
                         ),
@@ -138,7 +138,7 @@ class GlassResultPill extends StatelessWidget {
                       border: Border.all(color: AppColors.glassBorder),
                     ),
                     child: IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.tune_rounded,
                         color: AppColors.textMuted,
                         size: 20,

@@ -8,6 +8,7 @@ abstract class ISettingsRepository {
   bool get hasSeenOnboarding;
   int get offlineVideoFps;
   String get offlineQualityPreset;
+  String get appThemeId;
 
   Future<void> initialize();
   Future<void> setShowMediaPipeOverlay(bool value);
@@ -19,4 +20,5 @@ abstract class ISettingsRepository {
   Future<void> setHasSeenOnboarding(bool value);
   Future<void> setOfflineVideoFps(int value);
   Future<void> setOfflineQualityPreset(String value);
+  Future<void> setAppThemeId(String value);
 }

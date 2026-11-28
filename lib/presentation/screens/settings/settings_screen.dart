@@ -19,11 +19,19 @@ class SettingsScreen extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Contenido desplazable
           SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 80, 20, 40),
               children: [
+                // SECCIÓN 0: APARIENCIA Y TEMA VISUAL
+                _buildSectionHeader('APARIENCIA Y TEMA'),
+                const SizedBox(height: 10),
+                _buildCard([
+                  _buildThemeSelectorTile(settingsVm),
+                ]),
+
+                const SizedBox(height: 28),
+
                 // SECCIÓN 1: SUPERPOSICIONES Y VISIÓN
                 _buildSectionHeader('SUPERPOSICIONES Y VISIÓN'),
                 const SizedBox(height: 10),
@@ -38,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (val) =>
                         settingsVm.setShowMediaPipeOverlay(val),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   _buildSwitchTile(
                     icon: Icons.crop_free_rounded,
                     iconColor: AppColors.cyanAccent,
@@ -48,7 +56,7 @@ class SettingsScreen extends StatelessWidget {
                     value: settingsVm.showFaceDetection,
                     onChanged: (val) => settingsVm.setShowFaceDetection(val),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   _buildSwitchTile(
                     icon: Icons.school_outlined,
                     iconColor: AppColors.guideViolet,
@@ -59,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (val) =>
                         settingsVm.setShowTeachingMediaPipeOverlay(val),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   _buildRotationTile(
                     context: context,
                     icon: Icons.screen_rotation_outlined,
@@ -91,7 +99,7 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (val) =>
                         settingsVm.setHighPerformanceCamera(val),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   _buildSwitchTile(
                     icon: Icons.memory_rounded,
                     iconColor: AppColors.cyanAccent,
@@ -99,10 +107,9 @@ class SettingsScreen extends StatelessWidget {
                     subtitle:
                         'Alterna entre aceleración GPU y CPU XNNPACK (recomendado desactivado en gama media/baja).',
                     value: settingsVm.useGpuDelegate,
-                    onChanged: (val) =>
-                        settingsVm.setUseGpuDelegate(val),
+                    onChanged: (val) => settingsVm.setUseGpuDelegate(val),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   _buildOfflineFpsTile(
                     icon: Icons.shutter_speed_rounded,
                     iconColor: AppColors.mintGreen,
@@ -112,7 +119,7 @@ class SettingsScreen extends StatelessWidget {
                     currentValue: settingsVm.offlineVideoFps,
                     onChanged: (val) => settingsVm.setOfflineVideoFps(val),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   _buildOfflineQualityTile(
                     icon: Icons.tune_rounded,
                     iconColor: AppColors.cyanAccent,
@@ -126,14 +133,14 @@ class SettingsScreen extends StatelessWidget {
 
                 const SizedBox(height: 28),
 
-                // SECCIÓN 2: GESTIÓN DE DATASET Y RESTAURACIÓN DE FÁBRICA
+                // SECCIÓN 3: GESTIÓN DE DATASET Y RESTAURACIÓN DE FÁBRICA
                 _buildSectionHeader('GESTIÓN DE DATASET Y OVERRIDES'),
                 const SizedBox(height: 10),
                 _buildCard([
                   ListTile(
-                    leading: const Icon(Icons.inventory_2_outlined,
+                    leading: Icon(Icons.inventory_2_outlined,
                         color: AppColors.cyanAccent, size: 22),
-                    title: const Text(
+                    title: Text(
                       'Dataset Original de Fábrica',
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -143,7 +150,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     subtitle: Text(
                       '${settingsVm.factorySignsCount} señas canónicas base cargadas de assets.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
@@ -155,7 +162,7 @@ class SettingsScreen extends StatelessWidget {
                         color: AppColors.mintGreen.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Activo',
                         style: TextStyle(
                           color: AppColors.mintGreen,
@@ -165,7 +172,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   ListTile(
                     leading: Icon(
                       Icons.tune_outlined,
@@ -174,7 +181,7 @@ class SettingsScreen extends StatelessWidget {
                           : AppColors.textMuted,
                       size: 22,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Overrides Personalizados de Usuario',
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -186,13 +193,13 @@ class SettingsScreen extends StatelessWidget {
                       settingsVm.hasCustomOverrides
                           ? '${settingsVm.customOverridesCount} señas personalizadas en almacenamiento local.'
                           : 'Sin modificaciones locales (usando valores de fábrica).',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   Padding(
                     padding: const EdgeInsets.all(14),
                     child: SizedBox(
@@ -209,7 +216,7 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.redError,
-                          side: const BorderSide(color: AppColors.redError),
+                          side: BorderSide(color: AppColors.redError),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -221,17 +228,16 @@ class SettingsScreen extends StatelessWidget {
                               backgroundColor: AppColors.surface,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(20),
-                                side: const BorderSide(
-                                    color: AppColors.glassBorder),
+                                side: BorderSide(color: AppColors.glassBorder),
                               ),
-                              title: const Text(
+                              title: Text(
                                 '¿Restablecer Dataset?',
                                 style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              content: const Text(
+                              content: Text(
                                 'Se eliminarán todos los overrides y calibraciones locales, restaurando la base de datos de señas canónica de fábrica.',
                                 style: TextStyle(
                                   color: AppColors.textSecondary,
@@ -241,7 +247,7 @@ class SettingsScreen extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.of(ctx).pop(false),
-                                  child: const Text('Cancelar',
+                                  child: Text('Cancelar',
                                       style: TextStyle(
                                           color: AppColors.textSecondary)),
                                 ),
@@ -258,7 +264,8 @@ class SettingsScreen extends StatelessWidget {
                           );
 
                           if (confirm == true) {
-                            final success = await settingsVm.restoreFactoryDataset();
+                            final success =
+                                await settingsVm.restoreFactoryDataset();
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -280,16 +287,16 @@ class SettingsScreen extends StatelessWidget {
 
                 const SizedBox(height: 28),
 
-                // SECCIÓN 3: CALIBRACIÓN DE PALABRAS (PLACEHOLDER NO FUNCIONAL)
+                // SECCIÓN 4: CALIBRACIÓN DE PALABRAS
                 _buildSectionHeader(
                     'CALIBRACIÓN DE PALABRAS (EN ESPERA DE CONFIRMACIÓN)'),
                 const SizedBox(height: 10),
                 _buildCard([
                   ListTile(
                     enabled: false,
-                    leading: const Icon(Icons.app_registration_rounded,
+                    leading: Icon(Icons.app_registration_rounded,
                         color: AppColors.textMuted, size: 22),
-                    title: const Row(
+                    title: Row(
                       children: [
                         Expanded(
                           child: Text(
@@ -301,26 +308,26 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SizedBox(width: 8),
-                        _PlaceholderBadge(),
+                        const SizedBox(width: 8),
+                        const _PlaceholderBadge(),
                       ],
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Permitirá reescribir las secuencias de referencia directamente desde la cámara.',
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 12,
                       ),
                     ),
-                    trailing: const Icon(Icons.lock_outline_rounded,
+                    trailing: Icon(Icons.lock_outline_rounded,
                         color: AppColors.textMuted, size: 18),
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   ListTile(
                     enabled: false,
-                    leading: const Icon(Icons.straighten_rounded,
+                    leading: Icon(Icons.straighten_rounded,
                         color: AppColors.textMuted, size: 22),
-                    title: const Row(
+                    title: Row(
                       children: [
                         Expanded(
                           child: Text(
@@ -332,25 +339,25 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SizedBox(width: 8),
-                        _PlaceholderBadge(),
+                        const SizedBox(width: 8),
+                        const _PlaceholderBadge(),
                       ],
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Ajuste manual del umbral de rechazo para señas de baja confianza.',
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 12,
                       ),
                     ),
-                    trailing: const Icon(Icons.lock_outline_rounded,
+                    trailing: Icon(Icons.lock_outline_rounded,
                         color: AppColors.textMuted, size: 18),
                   ),
                 ]),
 
                 const SizedBox(height: 28),
 
-                // SECCIÓN 4: HOJA DE RUTA
+                // SECCIÓN 5: HOJA DE RUTA
                 _buildSectionHeader('PRÓXIMAS FUNCIONALIDADES (HOJA DE RUTA)'),
                 const SizedBox(height: 10),
                 _buildCard([
@@ -360,7 +367,7 @@ class SettingsScreen extends StatelessWidget {
                     subtitle:
                         'Pronunciación sintética de letras y frases detectadas.',
                   ),
-                  const Divider(height: 1, color: AppColors.glassBorder),
+                  Divider(height: 1, color: AppColors.glassBorder),
                   _buildDisabledTile(
                     icon: Icons.timeline_outlined,
                     title: 'Reconocimiento Continuo de Frases (LSTM)',
@@ -371,14 +378,14 @@ class SettingsScreen extends StatelessWidget {
 
                 const SizedBox(height: 28),
 
-                // SECCIÓN 5: AYUDA Y TUTORIAL
+                // SECCIÓN 6: AYUDA Y TUTORIAL
                 _buildSectionHeader('AYUDA Y TUTORIAL'),
                 const SizedBox(height: 10),
                 _buildCard([
                   ListTile(
-                    leading: const Icon(Icons.menu_book_rounded,
+                    leading: Icon(Icons.menu_book_rounded,
                         color: AppColors.cyanAccent, size: 22),
-                    title: const Text(
+                    title: Text(
                       'Ver tutorial interactivo',
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -386,14 +393,14 @@ class SettingsScreen extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Recorre paso a paso cómo grabar, traducir y practicar tus señas.',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded,
+                    trailing: Icon(Icons.chevron_right_rounded,
                         color: AppColors.textSecondary),
                     onTap: () => InteractiveTutorialScreen.show(context),
                   ),
@@ -401,12 +408,12 @@ class SettingsScreen extends StatelessWidget {
 
                 const SizedBox(height: 28),
 
-                // SECCIÓN 6: INFORMACIÓN DEL SISTEMA
+                // SECCIÓN 7: INFORMACIÓN DEL SISTEMA
                 _buildSectionHeader('INFORMACIÓN DEL SISTEMA'),
                 const SizedBox(height: 10),
                 _buildCard([
-                  const Padding(
-                    padding: EdgeInsets.all(16),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -418,9 +425,9 @@ class SettingsScreen extends StatelessWidget {
                             fontSize: 14,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'Versión 2.1.0 (Clean Architecture + Avatar Cinemático)\nMotor de Visión: MediaPipe Hand Landmarker + MLKit Face\nSíntesis: Hermite Cubic Blending (60 FPS)\nClasificación: Distancia Euclidiana en Espacio Normalizado',
+                          'Versión 2.1.0 (Clean Architecture + Avatar Cinemático)\nMotor de Visión: MediaPipe Hand Landmarker + MLKit Face\nSíntesis: Hermite Cubic Blending\nClasificación: Distancia Euclidiana y DTW en Espacio Normalizado',
                           style: TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 12,
@@ -450,12 +457,156 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildThemeSelectorTile(SettingsViewModel settingsVm) {
+    final currentId = settingsVm.appThemeId;
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.palette_outlined,
+                  color: AppColors.cyanAccent, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tema de la Aplicación',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Alterna entre la interfaz oscura neón y el tema claro blanco con verde.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildThemeOptionCard(
+                  label: AppColors.labelForTheme(AppColors.themeDarkNeon),
+                  isSelected: currentId == AppColors.themeDarkNeon,
+                  previewBg: const Color(0xFF0B1020),
+                  previewAccent: const Color(0xFF3DD9EB),
+                  previewText: const Color(0xFFF4F6FB),
+                  onTap: () =>
+                      settingsVm.setAppThemeId(AppColors.themeDarkNeon),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildThemeOptionCard(
+                  label: AppColors.labelForTheme(AppColors.themeWhiteGreen),
+                  isSelected: currentId == AppColors.themeWhiteGreen,
+                  previewBg: const Color(0xFFFFFFFF),
+                  previewAccent: const Color(0xFF0E8F55),
+                  previewText: const Color(0xFF0F291E),
+                  onTap: () =>
+                      settingsVm.setAppThemeId(AppColors.themeWhiteGreen),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThemeOptionCard({
+    required String label,
+    required bool isSelected,
+    required Color previewBg,
+    required Color previewAccent,
+    required Color previewText,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.cyanAccent.withValues(alpha: 0.12)
+              : AppColors.background,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected ? AppColors.cyanAccent : AppColors.glassBorder,
+            width: isSelected ? 1.8 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: previewBg,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: previewAccent,
+                  width: 2.2,
+                ),
+              ),
+              child: Center(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: previewAccent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: isSelected
+                      ? AppColors.cyanAccent
+                      : AppColors.textPrimary,
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (isSelected)
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.cyanAccent,
+                size: 16,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.cyanAccent,
           fontSize: 11,
           fontWeight: FontWeight.bold,
@@ -470,7 +621,7 @@ class SettingsScreen extends StatelessWidget {
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.glassBorder),
+        side: BorderSide(color: AppColors.glassBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -492,7 +643,7 @@ class SettingsScreen extends StatelessWidget {
       secondary: Icon(icon, color: iconColor, size: 22),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w600,
@@ -502,7 +653,7 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.only(top: 2),
         child: Text(
           subtitle,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 12,
             height: 1.3,
@@ -526,7 +677,7 @@ class SettingsScreen extends StatelessWidget {
       leading: Icon(icon, color: AppColors.textMuted, size: 22),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textMuted,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -536,7 +687,7 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.only(top: 2),
         child: Text(
           subtitle,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textMuted,
             fontSize: 12,
             height: 1.3,
@@ -637,7 +788,7 @@ class SettingsScreen extends StatelessWidget {
       leading: Icon(icon, color: iconColor, size: 22),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w600,
@@ -645,7 +796,7 @@ class SettingsScreen extends StatelessWidget {
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textSecondary,
           fontSize: 12,
           height: 1.3,
@@ -684,7 +835,7 @@ class _PlaceholderBadge extends StatelessWidget {
           color: AppColors.amberWarning.withValues(alpha: 0.4),
         ),
       ),
-      child: const Text(
+      child: Text(
         'Próximamente',
         style: TextStyle(
           color: AppColors.amberWarning,

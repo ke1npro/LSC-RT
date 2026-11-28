@@ -36,7 +36,7 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
 
     return Container(
       padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
@@ -53,7 +53,7 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.tune_rounded, color: AppColors.cyanAccent, size: 22),
                   SizedBox(width: 10),
@@ -69,14 +69,14 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
                 splashRadius: 20,
                 onPressed: () => Navigator.pop(context),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Personaliza el reconocimiento grabando la postura de tu mano para una letra del abecedario.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
           ),
@@ -88,14 +88,14 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
             dropdownColor: AppColors.surface,
             decoration: InputDecoration(
               labelText: 'Letra a calibrar',
-              labelStyle: const TextStyle(color: AppColors.cyanAccent),
+              labelStyle: TextStyle(color: AppColors.cyanAccent),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.glassBorder),
+                borderSide: BorderSide(color: AppColors.glassBorder),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.cyanAccent),
+                borderSide: BorderSide(color: AppColors.cyanAccent),
               ),
             ),
             items: LscAlphabet.letters.map((l) {
@@ -103,7 +103,7 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
                 value: l,
                 child: Text(
                   'Letra $l',
-                  style: const TextStyle(color: AppColors.textPrimary),
+                  style: TextStyle(color: AppColors.textPrimary),
                 ),
               );
             }).toList(),
@@ -122,7 +122,7 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.cyanAccent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.onAccent,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -144,8 +144,8 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
           // Botón para limpiar calibraciones
           Center(
             child: TextButton.icon(
-              icon: const Icon(Icons.refresh_rounded, size: 16, color: AppColors.textMuted),
-              label: const Text(
+              icon: Icon(Icons.refresh_rounded, size: 16, color: AppColors.textMuted),
+              label: Text(
                 'Restablecer calibraciones a fábrica',
                 style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
@@ -165,7 +165,7 @@ class _CalibrationSheetState extends State<CalibrationSheet> {
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Restablecer', style: TextStyle(color: AppColors.redError)),
+                        child: Text('Restablecer', style: TextStyle(color: AppColors.redError)),
                       ),
                     ],
                   ),
