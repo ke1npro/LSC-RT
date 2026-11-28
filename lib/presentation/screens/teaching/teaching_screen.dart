@@ -6,6 +6,7 @@ import '../../../domain/usecases/evaluate_recorded_sign_practice_usecase.dart';
 import '../../viewmodels/teaching_viewmodel.dart';
 import '../../widgets/camera_viewport.dart';
 import '../../widgets/glass_top_bar.dart';
+import '../../widgets/preloaded_sign_badge.dart';
 import '../../widgets/painters/body_pose_painter.dart';
 import 'widgets/practice_attempt_player.dart';
 
@@ -303,13 +304,24 @@ class _TeachingScreenState extends State<TeachingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        sign.word,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              sign.word,
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (sign.isPreloaded) ...[
+                            const SizedBox(width: 8),
+                            const PreloadedSignBadge(compact: true),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Row(

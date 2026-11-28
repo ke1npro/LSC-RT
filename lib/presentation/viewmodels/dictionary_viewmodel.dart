@@ -63,6 +63,9 @@ class DictionaryViewModel extends ChangeNotifier {
     }
   }
 
+  /// Notifica cambios en el repositorio (p. ej. al activar/desactivar señas precargadas).
+  void refresh() => notifyListeners();
+
   void setSearchQuery(String query) {
     _searchQuery = query;
     notifyListeners();

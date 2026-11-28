@@ -49,6 +49,7 @@ class SignFrameAvatarAdapter {
       frames: avatarFrames,
       sourceAspect: portraitSourceAspect,
       isFromDictionary: true,
+      isPreloaded: sign.isPreloaded,
     );
   }
 

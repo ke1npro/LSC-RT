@@ -121,7 +121,7 @@ void main() {
       );
       await repo2.initialize();
 
-      expect(repo2.allSigns.length, 2);
+      expect(repo2.allSigns.where((s) => !s.isPreloaded).length, 2);
       expect(repo2.getSignById(papaId)?.word, equals('PAPÁ'));
       expect(repo2.getSignById(ninoId)?.word, equals('NIÑO'));
     });

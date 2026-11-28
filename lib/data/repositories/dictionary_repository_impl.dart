@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/utils/dictionary_import_validator.dart';
 import '../../core/utils/security_input_validator.dart';
 import '../../domain/entities/recorded_sign.dart';
 import '../../domain/repositories/i_dictionary_repository.dart';
+import '../../domain/repositories/i_settings_repository.dart';
 import '../datasources/encrypted_file_datasource.dart';
 
 /// Diccionario de señas grabadas. Los landmarks de las manos del usuario son datos biometricos,
@@ -13,23 +15,48 @@ import '../datasources/encrypted_file_datasource.dart';
 class DictionaryRepositoryImpl implements IDictionaryRepository {
   final EncryptedFileDataSource _crypto;
   final Directory? _baseDirOverride;
+  final ISettingsRepository? settingsRepository;
   final Map<String, RecordedSign> _signsMap = {};
+  final Map<String, RecordedSign> _preloadedSignsMap = {};
   bool _isLoaded = false;
+  bool _preloadedSignsEnabled = true;
 
   static const String _encryptedFileName = 'lsc_dictionary.enc';
   static const String _legacyPlainFileName = 'lsc_custom_dictionary.json';
+  static const String _preloadedAssetPath = 'assets/lsc_preloaded_signs.json';
 
-  DictionaryRepositoryImpl(this._crypto, {Directory? baseDir})
-      : _baseDirOverride = baseDir;
+  DictionaryRepositoryImpl(
+    this._crypto, {
+    Directory? baseDir,
+    this.settingsRepository,
+  }) : _baseDirOverride = baseDir;
 
   @override
   bool get isLoaded => _isLoaded;
 
   @override
-  List<RecordedSign> get allSigns => List.unmodifiable(_signsMap.values.toList());
+  bool get preloadedSignsEnabled => _preloadedSignsEnabled;
 
   @override
-  RecordedSign? getSignById(String id) => _signsMap[id];
+  int get preloadedSignsCount => _preloadedSignsMap.length;
+
+  @override
+  List<RecordedSign> get allSigns => List.unmodifiable([
+        ..._signsMap.values,
+        if (_preloadedSignsEnabled) ..._preloadedSignsMap.values,
+      ]);
+
+  @override
+  RecordedSign? getSignById(String id) =>
+      _signsMap[id] ?? (_preloadedSignsEnabled ? _preloadedSignsMap[id] : null);
+
+  @override
+  Future<void> setPreloadedSignsEnabled(bool enabled) async {
+    _preloadedSignsEnabled = enabled;
+    if (enabled && _preloadedSignsMap.isEmpty) {
+      await _loadPreloadedAssets();
+    }
+  }
 
   Future<Directory> _dir() async =>
       _baseDirOverride ?? await getApplicationDocumentsDirectory();
@@ -57,11 +84,37 @@ class DictionaryRepositoryImpl implements IDictionaryRepository {
           await legacy.delete();
         }
       }
+      if (settingsRepository != null) {
+        _preloadedSignsEnabled = settingsRepository!.showPreloadedSigns;
+      }
+      await _loadPreloadedAssets();
     } catch (e) {
       AppLogger.e('DictionaryRepositoryImpl: no se pudo abrir el diccionario cifrado', e);
       await _quarantineCorruptFile();
     } finally {
       _isLoaded = true;
+    }
+  }
+
+  Future<void> _loadPreloadedAssets() async {
+    if (_preloadedSignsMap.isNotEmpty) return;
+    try {
+      final raw = await rootBundle.loadString(_preloadedAssetPath);
+      if (raw.trim().isEmpty) return;
+      final decoded = jsonDecode(raw);
+      final list = decoded is Map && decoded['signs'] is List
+          ? decoded['signs'] as List
+          : const [];
+      for (final item in list) {
+        if (!DictionaryImportValidator.isValidSignJson(item)) continue;
+        final parsed =
+            RecordedSign.fromJson(Map<String, dynamic>.from(item as Map));
+        if (SecurityInputValidator.sanitizeSignKey(parsed.word) != null) {
+          _preloadedSignsMap[parsed.id] = parsed.copyWith(isPreloaded: true);
+        }
+      }
+    } catch (_) {
+      // En pruebas unitarias sin binding de assets, se omite silenciosamente.
     }
   }
 

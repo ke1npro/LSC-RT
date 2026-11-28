@@ -270,6 +270,7 @@ class AvatarSignData {
   final List<AvatarFrame> frames;
   final double? sourceAspect;
   final bool isFromDictionary;
+  final bool isPreloaded;
   final AvatarCameraAnchor cameraAnchor;
 
   AvatarSignData({
@@ -286,6 +287,7 @@ class AvatarSignData {
     required this.frames,
     this.sourceAspect,
     this.isFromDictionary = false,
+    this.isPreloaded = false,
     AvatarCameraAnchor? cameraAnchor,
   }) : cameraAnchor = cameraAnchor ?? AvatarCameraAnchor.fromFrames(frames);
 

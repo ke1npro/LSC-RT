@@ -170,13 +170,13 @@ void main() {
       expect(find.text('Orientación del Modelo (MediaPipe)'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('PRÓXIMAS FUNCIONALIDADES (HOJA DE RUTA)'),
+        find.text('INFORMACIÓN DEL SISTEMA'),
         200,
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('PRÓXIMAS FUNCIONALIDADES (HOJA DE RUTA)'), findsOneWidget);
-      expect(find.text('Texto a Voz en Tiempo Real (TTS)'), findsOneWidget);
+      expect(find.text('INFORMACIÓN DEL SISTEMA'), findsOneWidget);
+      expect(find.text('DICCIONARIO Y SEÑAS PRECARGADAS'), findsNothing); // ya pasó arriba
       expect(tester.takeException(), isNull);
     });
 

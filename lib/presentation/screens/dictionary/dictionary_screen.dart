@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/recorded_sign.dart';
 import '../../viewmodels/dictionary_viewmodel.dart';
 import '../../widgets/glass_top_bar.dart';
+import '../../widgets/preloaded_sign_badge.dart';
 import 'recorded_sign_playback_dialog.dart';
 import 'sign_recorder_wizard_screen.dart';
 
@@ -508,14 +509,25 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        sign.word,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              sign.word,
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (sign.isPreloaded) ...[
+                            const SizedBox(width: 8),
+                            const PreloadedSignBadge(compact: true),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Row(
@@ -577,10 +589,14 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         ),
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.white38, size: 20),
-                      onPressed: () => _confirmDelete(vm, sign),
-                    ),
+                    if (!sign.isPreloaded)
+                      IconButton(
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: AppColors.textMuted, size: 20),
+                        onPressed: () => _confirmDelete(vm, sign),
+                      )
+                    else
+                      const SizedBox(height: 8),
                   ],
                 ),
               ],

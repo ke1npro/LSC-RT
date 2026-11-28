@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../core/services/biometric_auth_service.dart';
+import '../../domain/repositories/i_dictionary_repository.dart';
 import '../../domain/repositories/i_settings_repository.dart';
 import '../../domain/repositories/i_sign_repository.dart';
 import '../../domain/repositories/i_vision_repository.dart';
@@ -8,6 +9,7 @@ class SettingsViewModel extends ChangeNotifier {
   final ISettingsRepository _settingsRepository;
   final ISignRepository _signRepository;
   final IVisionRepository? _visionRepository;
+  final IDictionaryRepository? _dictionaryRepository;
   final BiometricAuthService _biometricService;
 
   SettingsViewModel(
@@ -15,6 +17,7 @@ class SettingsViewModel extends ChangeNotifier {
     this._signRepository, [
     this._visionRepository,
     BiometricAuthService? biometricService,
+    this._dictionaryRepository,
   ]) : _biometricService = biometricService ?? BiometricAuthService();
 
   bool _isInitialized = false;
@@ -31,6 +34,8 @@ class SettingsViewModel extends ChangeNotifier {
   int get offlineVideoFps => _settingsRepository.offlineVideoFps;
   String get offlineQualityPreset => _settingsRepository.offlineQualityPreset;
   String get appThemeId => _settingsRepository.appThemeId;
+  bool get showPreloadedSigns => _settingsRepository.showPreloadedSigns;
+  int get preloadedSignsCount => _dictionaryRepository?.preloadedSignsCount ?? 0;
 
   // Estado del Dataset y Overrides
   int get factorySignsCount => _signRepository.factorySignsCount;
@@ -40,6 +45,9 @@ class SettingsViewModel extends ChangeNotifier {
   Future<void> initialize() async {
     await _settingsRepository.initialize();
     await _signRepository.initialize();
+    await _dictionaryRepository?.setPreloadedSignsEnabled(
+      _settingsRepository.showPreloadedSigns,
+    );
     _visionRepository?.setFaceDetectionEnabled(_settingsRepository.showFaceDetection);
     _visionRepository?.setRotation(_settingsRepository.modelRotationDegrees);
     _visionRepository?.setUseGpu(_settingsRepository.useGpuDelegate);
@@ -98,6 +106,13 @@ class SettingsViewModel extends ChangeNotifier {
   /// Cambia el tema visual global de la aplicación y persiste la elección.
   Future<void> setAppThemeId(String value) async {
     await _settingsRepository.setAppThemeId(value);
+    notifyListeners();
+  }
+
+  /// Activa o desactiva las señas precargadas del banco base en el diccionario.
+  Future<void> setShowPreloadedSigns(bool value) async {
+    await _settingsRepository.setShowPreloadedSigns(value);
+    await _dictionaryRepository?.setPreloadedSignsEnabled(value);
     notifyListeners();
   }
 

@@ -18,6 +18,15 @@ class _FakeDictionaryRepository implements IDictionaryRepository {
   bool get isLoaded => _loaded;
 
   @override
+  bool get preloadedSignsEnabled => false;
+
+  @override
+  int get preloadedSignsCount => 0;
+
+  @override
+  Future<void> setPreloadedSignsEnabled(bool enabled) async {}
+
+  @override
   Future<void> initialize() async {
     _loaded = true;
   }

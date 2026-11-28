@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 import '../../../core/config/offline_video_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/repositories/i_vision_repository.dart';
+import '../../viewmodels/avatar_viewmodel.dart';
+import '../../viewmodels/dictionary_viewmodel.dart';
 import '../../viewmodels/settings_viewmodel.dart';
+import '../../viewmodels/teaching_viewmodel.dart';
 import '../../widgets/glass_top_bar.dart';
 import '../tutorial/interactive_tutorial_screen.dart';
 
@@ -30,7 +33,29 @@ class SettingsScreen extends StatelessWidget {
                   _buildThemeSelectorTile(settingsVm),
                 ]),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
+
+                // SECCIÓN 1: DICCIONARIO Y SEÑAS PRECARGADAS
+                _buildSectionHeader('DICCIONARIO Y SEÑAS PRECARGADAS'),
+                const SizedBox(height: 10),
+                _buildCard([
+                  _buildSwitchTile(
+                    icon: Icons.library_books_outlined,
+                    iconColor: AppColors.guideViolet,
+                    title: 'Señas precargadas del banco base',
+                    subtitle: settingsVm.preloadedSignsCount > 0
+                        ? 'Incluye ${settingsVm.preloadedSignsCount} señas iniciales identificadas con la insignia P.'
+                        : 'Activa o desactiva las señas iniciales del sistema (insignia P).',
+                    value: settingsVm.showPreloadedSigns,
+                    onChanged: (val) async {
+                      await settingsVm.setShowPreloadedSigns(val);
+                      if (!context.mounted) return;
+                      await _refreshSignConsumers(context);
+                    },
+                  ),
+                ]),
+
+                const SizedBox(height: 24),
 
                 // SECCIÓN 1: SUPERPOSICIONES Y VISIÓN
                 _buildSectionHeader('SUPERPOSICIONES Y VISIÓN'),
@@ -285,100 +310,9 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ]),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
 
-                // SECCIÓN 4: CALIBRACIÓN DE PALABRAS
-                _buildSectionHeader(
-                    'CALIBRACIÓN DE PALABRAS (EN ESPERA DE CONFIRMACIÓN)'),
-                const SizedBox(height: 10),
-                _buildCard([
-                  ListTile(
-                    enabled: false,
-                    leading: Icon(Icons.app_registration_rounded,
-                        color: AppColors.textMuted, size: 22),
-                    title: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Recalibrar Vocabulario Dinámico',
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const _PlaceholderBadge(),
-                      ],
-                    ),
-                    subtitle: Text(
-                      'Permitirá reescribir las secuencias de referencia directamente desde la cámara.',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: Icon(Icons.lock_outline_rounded,
-                        color: AppColors.textMuted, size: 18),
-                  ),
-                  Divider(height: 1, color: AppColors.glassBorder),
-                  ListTile(
-                    enabled: false,
-                    leading: Icon(Icons.straighten_rounded,
-                        color: AppColors.textMuted, size: 22),
-                    title: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Tolerancia Euclidiana y Filtro DTW',
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const _PlaceholderBadge(),
-                      ],
-                    ),
-                    subtitle: Text(
-                      'Ajuste manual del umbral de rechazo para señas de baja confianza.',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: Icon(Icons.lock_outline_rounded,
-                        color: AppColors.textMuted, size: 18),
-                  ),
-                ]),
-
-                const SizedBox(height: 28),
-
-                // SECCIÓN 5: HOJA DE RUTA
-                _buildSectionHeader('PRÓXIMAS FUNCIONALIDADES (HOJA DE RUTA)'),
-                const SizedBox(height: 10),
-                _buildCard([
-                  _buildDisabledTile(
-                    icon: Icons.record_voice_over_outlined,
-                    title: 'Texto a Voz en Tiempo Real (TTS)',
-                    subtitle:
-                        'Pronunciación sintética de letras y frases detectadas.',
-                  ),
-                  Divider(height: 1, color: AppColors.glassBorder),
-                  _buildDisabledTile(
-                    icon: Icons.timeline_outlined,
-                    title: 'Reconocimiento Continuo de Frases (LSTM)',
-                    subtitle:
-                        'Ventana temporal deslizante para oraciones en movimiento.',
-                  ),
-                ]),
-
-                const SizedBox(height: 28),
-
-                // SECCIÓN 6: AYUDA Y TUTORIAL
+                // SECCIÓN 5: AYUDA Y TUTORIAL
                 _buildSectionHeader('AYUDA Y TUTORIAL'),
                 const SizedBox(height: 10),
                 _buildCard([
@@ -455,6 +389,20 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _refreshSignConsumers(BuildContext context) async {
+    try {
+      context.read<DictionaryViewModel>().refresh();
+    } catch (_) {}
+    if (!context.mounted) return;
+    try {
+      await context.read<AvatarViewModel>().refresh();
+    } catch (_) {}
+    if (!context.mounted) return;
+    try {
+      await context.read<TeachingViewModel>().refreshCatalog();
+    } catch (_) {}
   }
 
   Widget _buildThemeSelectorTile(SettingsViewModel settingsVm) {
@@ -667,36 +615,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDisabledTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return ListTile(
-      enabled: false,
-      leading: Icon(icon, color: AppColors.textMuted, size: 22),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: AppColors.textMuted,
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Text(
-          subtitle,
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 12,
-            height: 1.3,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildRotationTile({
     required BuildContext context,
     required IconData icon,
@@ -815,32 +733,6 @@ class SettingsScreen extends StatelessWidget {
           onChanged: (val) {
             if (val != null) onChanged(val);
           },
-        ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderBadge extends StatelessWidget {
-  const _PlaceholderBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.amberWarning.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: AppColors.amberWarning.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Text(
-        'Próximamente',
-        style: TextStyle(
-          color: AppColors.amberWarning,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
         ),
       ),
     );

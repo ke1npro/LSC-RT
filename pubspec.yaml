@@ -73,6 +73,7 @@ flutter:
     - assets/lsc_database.json
     - assets/lsc_database_backup.json
     - assets/lsc_avatar_motion_bank.json
+    - assets/lsc_preloaded_signs.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

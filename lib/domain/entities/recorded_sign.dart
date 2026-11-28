@@ -69,6 +69,7 @@ class RecordedSign {
   final int totalTakesEvaluated; // 1 a 5
   final DateTime createdAt;
   final List<SignFrameLandmarks> frames;
+  final bool isPreloaded;
 
   const RecordedSign({
     required this.id,
@@ -81,6 +82,7 @@ class RecordedSign {
     required this.totalTakesEvaluated,
     required this.createdAt,
     required this.frames,
+    this.isPreloaded = false,
   });
 
   int get frameCount => frames.length;
@@ -103,6 +105,7 @@ class RecordedSign {
     int? totalTakesEvaluated,
     DateTime? createdAt,
     List<SignFrameLandmarks>? frames,
+    bool? isPreloaded,
   }) {
     return RecordedSign(
       id: id ?? this.id,
@@ -115,6 +118,7 @@ class RecordedSign {
       totalTakesEvaluated: totalTakesEvaluated ?? this.totalTakesEvaluated,
       createdAt: createdAt ?? this.createdAt,
       frames: frames ?? this.frames,
+      isPreloaded: isPreloaded ?? this.isPreloaded,
     );
   }
 
@@ -128,6 +132,7 @@ class RecordedSign {
         'averageConfidence': averageConfidence,
         'totalTakesEvaluated': totalTakesEvaluated,
         'createdAt': createdAt.toIso8601String(),
+        if (isPreloaded) 'isPreloaded': true,
         'frames': frames.map((f) => f.toJson()).toList(),
       };
 
@@ -149,6 +154,7 @@ class RecordedSign {
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.now(),
       frames: rawFrames,
+      isPreloaded: json['isPreloaded'] as bool? ?? false,
     );
   }
 }

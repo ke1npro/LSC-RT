@@ -16,6 +16,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   static const String _keyOfflineVideoFps = 'offline_video_fps';
   static const String _keyOfflineQualityPreset = 'offline_quality_preset';
   static const String _keyAppThemeId = 'app_theme_id';
+  static const String _keyShowPreloadedSigns = 'show_preloaded_signs';
 
   bool _showMediaPipeOverlay = true;
   bool _showFaceDetection = false;
@@ -27,6 +28,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   int _offlineVideoFps = OfflineVideoConfig.defaultFps;
   String _offlineQualityPreset = OfflineVideoConfig.defaultPreset;
   String _appThemeId = AppColors.defaultThemeId;
+  bool _showPreloadedSigns = true;
 
   SettingsRepositoryImpl(this._localStorage);
 
@@ -61,6 +63,9 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   String get appThemeId => _appThemeId;
 
   @override
+  bool get showPreloadedSigns => _showPreloadedSigns;
+
+  @override
   Future<void> initialize() async {
     _showMediaPipeOverlay =
         (await _localStorage.getBool(_keyShowOverlay)) ?? true;
@@ -88,6 +93,8 @@ class SettingsRepositoryImpl implements ISettingsRepository {
       await _localStorage.getString(_keyAppThemeId),
     );
     AppColors.setActiveTheme(_appThemeId);
+    _showPreloadedSigns =
+        (await _localStorage.getBool(_keyShowPreloadedSigns)) ?? true;
   }
 
   @override
@@ -149,5 +156,11 @@ class SettingsRepositoryImpl implements ISettingsRepository {
     _appThemeId = AppColors.sanitizeThemeId(value);
     AppColors.setActiveTheme(_appThemeId);
     await _localStorage.setString(_keyAppThemeId, _appThemeId);
+  }
+
+  @override
+  Future<void> setShowPreloadedSigns(bool value) async {
+    _showPreloadedSigns = value;
+    await _localStorage.setBool(_keyShowPreloadedSigns, value);
   }
 }

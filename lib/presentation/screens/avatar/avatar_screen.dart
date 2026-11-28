@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/avatar_sign_data.dart';
 import '../../viewmodels/avatar_viewmodel.dart';
 import '../../widgets/glass_top_bar.dart';
+import '../../widgets/preloaded_sign_badge.dart';
 import 'widgets/avatar_playback_dialog.dart';
 
 class AvatarScreen extends StatefulWidget {
@@ -558,6 +559,10 @@ class _AvatarScreenState extends State<AvatarScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (sign.isPreloaded) ...[
+              const SizedBox(width: 6),
+              const PreloadedSignBadge(compact: true),
+            ],
             const SizedBox(width: 6),
             Icon(
               Icons.add_rounded,

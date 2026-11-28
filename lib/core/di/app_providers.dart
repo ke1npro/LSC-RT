@@ -47,8 +47,10 @@ class AppProviders {
     final IVisionRepository visionRepo = VisionRepositoryImpl(visionDataSource);
     final ISignRepository signRepo = SignRepositoryImpl(localStorage, secureStorage);
     final ISettingsRepository settingsRepo = SettingsRepositoryImpl(localStorage);
-    final IDictionaryRepository dictionaryRepo =
-        DictionaryRepositoryImpl(EncryptedFileDataSource(secureStorage));
+    final IDictionaryRepository dictionaryRepo = DictionaryRepositoryImpl(
+      EncryptedFileDataSource(secureStorage),
+      settingsRepository: settingsRepo,
+    );
 
     final predictUseCase = PredictSignUseCase(signRepo);
     final calibrateUseCase = CalibrateSignUseCase(signRepo, predictUseCase);
@@ -77,7 +79,13 @@ class AppProviders {
         ),
       ),
       ChangeNotifierProvider<SettingsViewModel>(
-        create: (_) => SettingsViewModel(settingsRepo, signRepo, visionRepo)..initialize(),
+        create: (_) => SettingsViewModel(
+          settingsRepo,
+          signRepo,
+          visionRepo,
+          null,
+          dictionaryRepo,
+        )..initialize(),
       ),
       ChangeNotifierProvider<TranslationViewModel>(
         create: (_) => TranslationViewModel(
