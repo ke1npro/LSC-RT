@@ -36,6 +36,8 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
   int _endMs = 1000;
   int _positionMs = 0;
   int _extraQuarterTurns = 0;
+  bool _isScrubbing = false;
+  bool _wasPlayingBeforeScrub = true;
   DateTime _lastLoopSeekAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastScrubSeekAt = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -85,6 +87,7 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
     if (posMs != _positionMs) {
       setState(() => _positionMs = posMs);
     }
+    if (_isScrubbing) return;
     if (ctrl.value.isPlaying && posMs >= _endMs) {
       final now = DateTime.now();
       if (now.difference(_lastLoopSeekAt).inMilliseconds >= 250) {
@@ -160,14 +163,30 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
                       fit: StackFit.expand,
                       children: [
                         Center(
-                          child: RotatedBox(
-                            quarterTurns: _extraQuarterTurns,
-                            child: AspectRatio(
-                              aspectRatio: ctrl.value.aspectRatio > 0
-                                  ? ctrl.value.aspectRatio
-                                  : 9 / 16,
-                              child: VideoPlayer(ctrl),
-                            ),
+                          child: Builder(
+                            builder: (_) {
+                              final rawSize = ctrl.value.size;
+                              final rawRatio =
+                                  (rawSize.width > 0 && rawSize.height > 0)
+                                      ? (rawSize.width / rawSize.height)
+                                      : (ctrl.value.aspectRatio > 0
+                                          ? ctrl.value.aspectRatio
+                                          : 9 / 16);
+                              final totalTurns =
+                                  ((ctrl.value.rotationCorrection ~/ 90) +
+                                          _extraQuarterTurns) %
+                                      4;
+                              final effectiveAspectRatio = totalTurns.isOdd
+                                  ? (1.0 / rawRatio)
+                                  : rawRatio;
+                              return AspectRatio(
+                                aspectRatio: effectiveAspectRatio,
+                                child: RotatedBox(
+                                  quarterTurns: _extraQuarterTurns,
+                                  child: VideoPlayer(ctrl),
+                                ),
+                              );
+                            },
                           ),
                         ),
                         if (!ctrl.value.isPlaying)
@@ -261,7 +280,12 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
             min: 0,
             max: _durationMs.toDouble(),
             activeColor: AppColors.cyanAccent,
-            inactiveColor: Colors.white24,
+            inactiveColor: AppColors.glassBorder,
+            onChangeStart: (_) {
+              _wasPlayingBeforeScrub = ctrl?.value.isPlaying ?? true;
+              _isScrubbing = true;
+              ctrl?.pause();
+            },
             onChanged: (values) {
               final nextStart = values.start.round().clamp(0, _durationMs - 100);
               final nextEnd =
@@ -273,6 +297,16 @@ class _PreProcessVideoTrimmerState extends State<PreProcessVideoTrimmer> {
               });
               widget.onTrimChanged(nextStart, nextEnd);
               _seekThrottled(startMoved ? nextStart : nextEnd);
+            },
+            onChangeEnd: (_) async {
+              _isScrubbing = false;
+              if (ctrl != null && ctrl.value.isInitialized) {
+                await ctrl.seekTo(Duration(milliseconds: _startMs));
+                if (mounted && _wasPlayingBeforeScrub) {
+                  await ctrl.play();
+                }
+              }
+              if (mounted) setState(() {});
             },
           ),
         ],

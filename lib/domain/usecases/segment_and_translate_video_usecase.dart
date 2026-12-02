@@ -30,7 +30,7 @@ class SegmentAndTranslateVideoUseCase {
   VideoTranslationResult execute({
     required List<SignFrameLandmarks> recordedFrames,
     required List<RecordedSign> dictionarySigns,
-    double recognitionThreshold = 0.58,
+    double recognitionThreshold = 0.60,
     double endpointThreshold = 0.50,
     double recordedSourceAspect = 9.0 / 16.0,
   }) {
@@ -239,7 +239,7 @@ class SegmentAndTranslateVideoUseCase {
         final candLen = (candidate.endFrame - candidate.startFrame + 1).toDouble();
         final existLen = (existing.endFrame - existing.startFrame + 1).toDouble();
         final shorter = math.min(candLen, existLen);
-        return (overlapLen / shorter) >= 0.35;
+        return (overlapLen / shorter) >= 0.30;
       });
 
       if (!overlapsExisting) {
@@ -248,7 +248,63 @@ class SegmentAndTranslateVideoUseCase {
     }
 
     kept.sort((a, b) => a.startFrame.compareTo(b.startFrame));
-    return kept;
+
+    // Colapsar repeticiones consecutivas de la misma palabra dentro de un mismo gesto
+    final deduped = <TranslatedSignSegment>[];
+    for (final curr in kept) {
+      if (deduped.isNotEmpty) {
+        final prev = deduped.last;
+        final sameWord = prev.word == curr.word;
+        final nearInTime =
+            (curr.startMs - prev.endMs) < 700 ||
+            (curr.startFrame - prev.endFrame) < 12;
+        if (sameWord && nearInTime) {
+          if (curr.confidence > prev.confidence) {
+            deduped[deduped.length - 1] = curr;
+          }
+          continue;
+        }
+      }
+      deduped.add(curr);
+    }
+    return deduped;
+  }
+
+  /// Recorta automáticamente los cuadros iniciales y finales donde la muñeca
+  /// está en reposo junto a la cintura (típico en clips del dataset LSC).
+  List<SignFrameLandmarks> _trimPreloadedIdleFrames(
+    List<SignFrameLandmarks> validFrames,
+  ) {
+    if (validFrames.length < 10) return validFrames;
+    final minWristYs = validFrames
+        .map(
+          (f) => f.hands
+              .where((h) => h.isValid)
+              .map((h) => h.wrist.y)
+              .reduce(math.min),
+        )
+        .toList();
+
+    final restY = math.max(minWristYs.first, minWristYs.last);
+    final peakY = minWristYs.reduce(math.min);
+    if ((restY - peakY) < 0.08) return validFrames;
+
+    final activeThresholdY = restY - (restY - peakY) * 0.30;
+    int firstActive = 0;
+    while (firstActive < minWristYs.length &&
+        minWristYs[firstActive] > activeThresholdY) {
+      firstActive++;
+    }
+    int lastActive = minWristYs.length - 1;
+    while (lastActive >= 0 && minWristYs[lastActive] > activeThresholdY) {
+      lastActive--;
+    }
+
+    if (lastActive <= firstActive) return validFrames;
+    final startIdx = math.max(0, firstActive - 1);
+    final endIdx = math.min(validFrames.length - 1, lastActive + 1);
+    if ((endIdx - startIdx + 1) < 6) return validFrames;
+    return validFrames.sublist(startIdx, endIdx + 1);
   }
 
   List<_EndpointSignTemplate> _prepareTemplates(List<RecordedSign> signs) {
@@ -257,9 +313,13 @@ class SegmentAndTranslateVideoUseCase {
     for (final sign in signs) {
       final reqHands = sign.requiredHands >= 2 ? 2 : 1;
       final signAspect = sign.sourceAspect ?? (9.0 / 16.0);
-      final validFrames =
+      final rawValidFrames =
           sign.frames.where((f) => f.isValidFor(reqHands)).toList();
-      if (validFrames.isEmpty) continue;
+      if (rawValidFrames.isEmpty) continue;
+
+      final validFrames = sign.isPreloaded
+          ? _trimPreloadedIdleFrames(rawValidFrames)
+          : rawValidFrames;
 
       final directRaw = _extractSequenceFeatures(
         validFrames,

@@ -35,28 +35,6 @@ class SettingsScreen extends StatelessWidget {
 
                 const SizedBox(height: 24),
 
-                // SECCIÓN 1: DICCIONARIO Y SEÑAS PRECARGADAS
-                _buildSectionHeader('DICCIONARIO Y SEÑAS PRECARGADAS'),
-                const SizedBox(height: 10),
-                _buildCard([
-                  _buildSwitchTile(
-                    icon: Icons.library_books_outlined,
-                    iconColor: AppColors.guideViolet,
-                    title: 'Señas precargadas del banco base',
-                    subtitle: settingsVm.preloadedSignsCount > 0
-                        ? 'Incluye ${settingsVm.preloadedSignsCount} señas iniciales identificadas con la insignia P.'
-                        : 'Activa o desactiva las señas iniciales del sistema (insignia P).',
-                    value: settingsVm.showPreloadedSigns,
-                    onChanged: (val) async {
-                      await settingsVm.setShowPreloadedSigns(val);
-                      if (!context.mounted) return;
-                      await _refreshSignConsumers(context);
-                    },
-                  ),
-                ]),
-
-                const SizedBox(height: 24),
-
                 // SECCIÓN 1: SUPERPOSICIONES Y VISIÓN
                 _buildSectionHeader('SUPERPOSICIONES Y VISIÓN'),
                 const SizedBox(height: 10),
@@ -166,155 +144,23 @@ class SettingsScreen extends StatelessWidget {
 
                 const SizedBox(height: 28),
 
-                // SECCIÓN 3: GESTIÓN DE DATASET Y RESTAURACIÓN DE FÁBRICA
-                _buildSectionHeader('GESTIÓN DE DATASET Y OVERRIDES'),
+                // SECCIÓN 3: GESTIÓN DE DATASET
+                _buildSectionHeader('GESTIÓN DE DATASET'),
                 const SizedBox(height: 10),
                 _buildCard([
-                  ListTile(
-                    leading: Icon(Icons.inventory_2_outlined,
-                        color: AppColors.cyanAccent, size: 22),
-                    title: Text(
-                      'Dataset Original de Fábrica',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${settingsVm.factorySignsCount} señas canónicas base cargadas de assets.',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.mintGreen.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'Activo',
-                        style: TextStyle(
-                          color: AppColors.mintGreen,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Divider(height: 1, color: AppColors.glassBorder),
-                  ListTile(
-                    leading: Icon(
-                      Icons.tune_outlined,
-                      color: settingsVm.hasCustomOverrides
-                          ? AppColors.amberWarning
-                          : AppColors.textMuted,
-                      size: 22,
-                    ),
-                    title: Text(
-                      'Overrides Personalizados de Usuario',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      settingsVm.hasCustomOverrides
-                          ? '${settingsVm.customOverridesCount} señas personalizadas en almacenamiento local.'
-                          : 'Sin modificaciones locales (usando valores de fábrica).',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  Divider(height: 1, color: AppColors.glassBorder),
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 44,
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.restore_rounded, size: 20),
-                        label: const Text(
-                          'Restablecer a valores de fábrica',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.redError,
-                          side: BorderSide(color: AppColors.redError),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              backgroundColor: AppColors.surface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                                side: BorderSide(color: AppColors.glassBorder),
-                              ),
-                              title: Text(
-                                '¿Restablecer Dataset?',
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              content: Text(
-                                'Se eliminarán todos los overrides y calibraciones locales, restaurando la base de datos de señas canónica de fábrica.',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(ctx).pop(false),
-                                  child: Text('Cancelar',
-                                      style: TextStyle(
-                                          color: AppColors.textSecondary)),
-                                ),
-                                ElevatedButton(
-                                  onPressed: () => Navigator.of(ctx).pop(true),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.redError,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  child: const Text('Restablecer'),
-                                ),
-                              ],
-                            ),
-                          );
-
-                          if (confirm == true) {
-                            final success =
-                                await settingsVm.restoreFactoryDataset();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    success
-                                        ? 'Base de datos restaurada a valores canónicos de fábrica.'
-                                        : 'Autenticación biométrica requerida no completada.',
-                                  ),
-                                  duration: const Duration(seconds: 3),
-                                ),
-                              );
-                            }
-                          }
-                        },
-                      ),
-                    ),
+                  _buildSwitchTile(
+                    icon: Icons.library_books_outlined,
+                    iconColor: AppColors.guideViolet,
+                    title: 'Señas precargadas del banco base',
+                    subtitle: settingsVm.preloadedSignsCount > 0
+                        ? 'Activa o desactiva la lectura del banco base (${settingsVm.preloadedSignsCount} señas con insignia P).'
+                        : 'Activa o desactiva las señas iniciales del sistema (insignia P).',
+                    value: settingsVm.showPreloadedSigns,
+                    onChanged: (val) async {
+                      await settingsVm.setShowPreloadedSigns(val);
+                      if (!context.mounted) return;
+                      await _refreshSignConsumers(context);
+                    },
                   ),
                 ]),
 

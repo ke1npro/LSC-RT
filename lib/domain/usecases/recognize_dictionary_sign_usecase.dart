@@ -120,6 +120,34 @@ class RecognizeDictionarySignUseCase {
     );
   }
 
+  List<List<HandPose>> _trimPreloadedIdleHandFrames(
+    List<List<HandPose>> validFrameHands,
+  ) {
+    if (validFrameHands.length < 10) return validFrameHands;
+    final minWristYs = validFrameHands
+        .map((hands) => hands.map((h) => h.wrist.y).reduce(math.min))
+        .toList();
+    final restY = math.max(minWristYs.first, minWristYs.last);
+    final peakY = minWristYs.reduce(math.min);
+    if ((restY - peakY) < 0.08) return validFrameHands;
+
+    final activeThresholdY = restY - (restY - peakY) * 0.30;
+    int firstActive = 0;
+    while (firstActive < minWristYs.length &&
+        minWristYs[firstActive] > activeThresholdY) {
+      firstActive++;
+    }
+    int lastActive = minWristYs.length - 1;
+    while (lastActive >= 0 && minWristYs[lastActive] > activeThresholdY) {
+      lastActive--;
+    }
+    if (lastActive <= firstActive) return validFrameHands;
+    final startIdx = math.max(0, firstActive - 1);
+    final endIdx = math.min(validFrameHands.length - 1, lastActive + 1);
+    if ((endIdx - startIdx + 1) < 6) return validFrameHands;
+    return validFrameHands.sublist(startIdx, endIdx + 1);
+  }
+
   void _ensureTemplatesSynced(List<RecordedSign> signs) {
     final signature = signs
         .map((s) => '${s.id}:${s.word}:${s.requiredHands}:${s.frameCount}')
@@ -129,11 +157,15 @@ class RecognizeDictionarySignUseCase {
     final prepared = <_PreparedSignTemplate>[];
     for (final sign in signs) {
       final reqHands = sign.requiredHands >= 2 ? 2 : 1;
-      final validFrameHands = sign.frames
+      final rawValidFrameHands = sign.frames
           .where((f) => f.isValidFor(reqHands))
           .map((f) => f.hands.where((h) => h.isValid).toList())
           .toList();
-      if (validFrameHands.isEmpty) continue;
+      if (rawValidFrameHands.isEmpty) continue;
+
+      final validFrameHands = sign.isPreloaded
+          ? _trimPreloadedIdleHandFrames(rawValidFrameHands)
+          : rawValidFrameHands;
 
       final signAspect = sign.sourceAspect ?? (9.0 / 16.0);
       final directRaw = _extractSequenceFeatures(

@@ -214,6 +214,84 @@ void main() {
       expect(result.hasTranslation, isTrue);
       expect(result.segments.first.word, equals('HOLA'));
     });
+
+    test('Trims waist-resting idle frames from preloaded signs and avoids false duplicates', () {
+      // Plantilla precargada 16:9 con 5 cuadros en reposo (y=0.89), 10 activos (y=0.52), y 5 en reposo (y=0.89)
+      const aspect16x9 = 16.0 / 9.0;
+      const aspect9x16 = 9.0 / 16.0;
+
+      List<LandmarkPoint> poseAt(double y, double aspect, double xOff) {
+        return _openHandAt(x: 0.5, y: y).map((pt) {
+          return LandmarkPoint(
+            x: 0.5 + xOff + (pt.x - 0.5) / aspect,
+            y: pt.y,
+            z: pt.z,
+          );
+        }).toList();
+      }
+
+      final preloadedWithIdle = RecordedSign(
+        id: 'preloaded_idle_test',
+        word: 'BUENAS TARDES',
+        category: 'Saludos',
+        requiredHands: 1,
+        fps: 20.0,
+        detectionRate: 1.0,
+        averageConfidence: 0.95,
+        totalTakesEvaluated: 1,
+        createdAt: DateTime(2026, 12, 1),
+        isPreloaded: true,
+        sourceAspect: aspect16x9,
+        frames: [
+          for (int i = 0; i < 5; i++)
+            SignFrameLandmarks(
+              frameIndex: i,
+              timestampMs: i * 50,
+              hands: [HandPose(landmarks: poseAt(0.89, aspect16x9, 0.0))],
+            ),
+          for (int i = 5; i < 15; i++)
+            SignFrameLandmarks(
+              frameIndex: i,
+              timestampMs: i * 50,
+              hands: [
+                HandPose(
+                  landmarks: poseAt(0.52, aspect16x9, ((i - 5) / 9.0) * 0.05),
+                ),
+              ],
+            ),
+          for (int i = 15; i < 20; i++)
+            SignFrameLandmarks(
+              frameIndex: i,
+              timestampMs: i * 50,
+              hands: [HandPose(landmarks: poseAt(0.89, aspect16x9, 0.0))],
+            ),
+        ],
+      );
+
+      // Grabación continua en teléfono vertical solo ejecutando la parte activa (sin bajar manos a la cintura)
+      final sustainedRecording = List.generate(16, (i) {
+        return SignFrameLandmarks(
+          frameIndex: i,
+          timestampMs: i * 50,
+          hands: [
+            HandPose(
+              landmarks: poseAt(0.52, aspect9x16, (i / 15.0) * 0.05),
+            ),
+          ],
+        );
+      });
+
+      final result = useCase.execute(
+        recordedFrames: sustainedRecording,
+        dictionarySigns: [preloadedWithIdle],
+        recordedSourceAspect: aspect9x16,
+      );
+
+      expect(result.hasTranslation, isTrue);
+      // No debe repetir BUENAS TARDES múltiples veces consecutivas dentro del mismo gesto
+      expect(result.segments.length, equals(1));
+      expect(result.segments.single.word, equals('BUENAS TARDES'));
+    });
   });
 
   group('ComposeAvatarResponseUseCase Tests', () {
