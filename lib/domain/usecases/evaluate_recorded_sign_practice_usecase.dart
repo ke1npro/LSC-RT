@@ -177,15 +177,38 @@ class EvaluateRecordedSignPracticeUseCase {
     }
 
     // 2. Extraer secuencias de características normalizadas (forma de mano + trayectoria relativa)
-    final refSeq = _extractSequenceFeatures(refValidFrames, reqHands);
-    final attemptSeq = _extractSequenceFeatures(activeValidFrames, reqHands);
+    final refAspect = referenceSign.sourceAspect ?? (9.0 / 16.0);
+    const attemptAspect = 9.0 / 16.0;
+
+    final refDirectSeq = _extractSequenceFeatures(
+      refValidFrames,
+      reqHands,
+      mirrorX: false,
+      sourceAspect: refAspect,
+    );
+    final refMirroredSeq = _extractSequenceFeatures(
+      refValidFrames,
+      reqHands,
+      mirrorX: true,
+      sourceAspect: refAspect,
+    );
+    final attemptSeq = _extractSequenceFeatures(
+      activeValidFrames,
+      reqHands,
+      mirrorX: false,
+      sourceAspect: attemptAspect,
+    );
 
     // 3. Remuestreo temporal uniforme para alinear duraciones distintas
-    final refResampled = _resampleSequence(refSeq, _resampleSteps);
+    final refDirectResampled = _resampleSequence(refDirectSeq, _resampleSteps);
+    final refMirroredResampled = _resampleSequence(refMirroredSeq, _resampleSteps);
     final attemptResampled = _resampleSequence(attemptSeq, _resampleSteps);
 
-    // 4. Distancia DTW normalizada
-    final dtwDist = _computeDtwMeanDistance(refResampled, attemptResampled);
+    // 4. Distancia DTW normalizada (directa o espejada para cámara frontal)
+    final directDtw = _computeDtwMeanDistance(refDirectResampled, attemptResampled);
+    final mirroredDtw =
+        _computeDtwMeanDistance(refMirroredResampled, attemptResampled) * 1.05;
+    final dtwDist = math.min(directDtw, mirroredDtw);
     final shapeAndMotionScore = math.exp(-1.35 * dtwDist).clamp(0.0, 1.0);
 
     // 5. Confianza global ponderada: 80% similitud morfológica/movimiento + 20% estabilidad de detección
@@ -218,17 +241,23 @@ class EvaluateRecordedSignPracticeUseCase {
 
   List<List<double>> _extractSequenceFeatures(
     List<SignFrameLandmarks> frames,
-    int requiredHands,
-  ) {
+    int requiredHands, {
+    required bool mirrorX,
+    double sourceAspect = 9.0 / 16.0,
+  }) {
     if (frames.isEmpty) return const [];
 
+    final double xSign = mirrorX ? -1.0 : 1.0;
+
     // Muñeca inicial de la mano primaria para trayectoria relativa
-    final firstValidHands = _orderedHands(frames.first.hands, requiredHands);
+    final firstValidHands =
+        _orderedHands(frames.first.hands, requiredHands, mirrorX: mirrorX);
     final baseWristX = firstValidHands.first.wrist.x;
     final baseWristY = firstValidHands.first.wrist.y;
 
     return frames.map((frame) {
-      final ordered = _orderedHands(frame.hands, requiredHands);
+      final ordered =
+          _orderedHands(frame.hands, requiredHands, mirrorX: mirrorX);
       final features = <double>[];
 
       for (int h = 0; h < requiredHands; h++) {
@@ -236,20 +265,20 @@ class EvaluateRecordedSignPracticeUseCase {
         final wrist = hand.wrist;
         final middleBase = hand.middleBase;
 
-        final dxScale = middleBase.x - wrist.x;
+        final dxScale = (middleBase.x - wrist.x) * sourceAspect;
         final dyScale = middleBase.y - wrist.y;
         final rawScale = math.sqrt(dxScale * dxScale + dyScale * dyScale);
         final scale = rawScale > 0.005 ? rawScale : 1.0;
 
-        // 21 landmarks normalizados por traslación y escala de palma
+        // 21 landmarks normalizados por traslación, escala de palma y aspect ratio
         for (int i = 0; i < 21; i++) {
           final pt = hand.landmarks[i];
-          features.add((pt.x - wrist.x) / scale);
+          features.add((((pt.x - wrist.x) * sourceAspect) / scale) * xSign);
           features.add((pt.y - wrist.y) / scale);
         }
 
-        // Desplazamiento relativo de muñeca respecto al inicio de la seña (peso moderado)
-        features.add((wrist.x - baseWristX) * 1.5);
+        // Desplazamiento relativo de muñeca respecto al inicio de la seña
+        features.add(((wrist.x - baseWristX) * sourceAspect * 1.5) * xSign);
         features.add((wrist.y - baseWristY) * 1.5);
       }
 
@@ -257,11 +286,17 @@ class EvaluateRecordedSignPracticeUseCase {
     }).toList();
   }
 
-  List<HandPose> _orderedHands(List<HandPose> hands, int requiredHands) {
+  List<HandPose> _orderedHands(
+    List<HandPose> hands,
+    int requiredHands, {
+    required bool mirrorX,
+  }) {
     final valid = hands.where((h) => h.isValid).toList();
     if (requiredHands >= 2 && valid.length >= 2) {
       final sorted = List<HandPose>.from(valid)
-        ..sort((a, b) => a.wrist.x.compareTo(b.wrist.x));
+        ..sort((a, b) => mirrorX
+            ? b.wrist.x.compareTo(a.wrist.x)
+            : a.wrist.x.compareTo(b.wrist.x));
       return sorted.take(2).toList();
     }
     return [valid.first];

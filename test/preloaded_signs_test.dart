@@ -10,6 +10,10 @@ import 'package:sign_language_app/data/datasources/local_storage_datasource.dart
 import 'package:sign_language_app/data/datasources/secure_storage_datasource.dart';
 import 'package:sign_language_app/data/repositories/dictionary_repository_impl.dart';
 import 'package:sign_language_app/data/repositories/settings_repository_impl.dart';
+import 'package:sign_language_app/domain/entities/hand_pose.dart';
+import 'package:sign_language_app/domain/entities/landmark_point.dart';
+import 'package:sign_language_app/domain/entities/recorded_sign.dart';
+import 'package:sign_language_app/domain/usecases/evaluate_recorded_sign_practice_usecase.dart';
 import 'package:sign_language_app/presentation/widgets/preloaded_sign_badge.dart';
 
 void main() {
@@ -53,7 +57,7 @@ void main() {
           repo.allSigns.every(
             (s) =>
                 s.sourceAspect != null &&
-                (s.sourceAspect! - (16.0 / 9.0)).abs() < 0.01,
+                (s.sourceAspect! - (9.0 / 16.0)).abs() < 0.01,
           ),
           isTrue,
         );
@@ -94,6 +98,61 @@ void main() {
         ),
       );
       expect(find.text('P'), findsOneWidget);
+    });
+
+    test('EvaluateRecordedSignPracticeUseCase matches mirrored front-camera portrait attempts cleanly', () {
+      final useCase = EvaluateRecordedSignPracticeUseCase();
+
+      List<LandmarkPoint> buildHand(double offsetX, bool mirrored) {
+        final signX = mirrored ? -1.0 : 1.0;
+        return List.generate(21, (i) {
+          final dx = ((i % 5) - 2) * 0.025 * signX;
+          final dy = -0.04 - (i * 0.006);
+          return LandmarkPoint(
+            x: 0.5 + offsetX * signX + dx,
+            y: 0.55 + dy,
+          );
+        });
+      }
+
+      final refSign = RecordedSign(
+        id: 'preloaded_test_permiso',
+        word: 'PERMISO',
+        category: 'Cortesía',
+        requiredHands: 1,
+        fps: 20.0,
+        detectionRate: 1.0,
+        averageConfidence: 0.95,
+        totalTakesEvaluated: 1,
+        createdAt: DateTime(2026, 12, 1),
+        isPreloaded: true,
+        sourceAspect: 9.0 / 16.0,
+        frames: List.generate(
+          10,
+          (i) => SignFrameLandmarks(
+            frameIndex: i,
+            timestampMs: i * 50,
+            hands: [HandPose(landmarks: buildHand(i * 0.01, false))],
+          ),
+        ),
+      );
+
+      final mirroredAttempt = List.generate(
+        10,
+        (i) => SignFrameLandmarks(
+          frameIndex: i,
+          timestampMs: i * 50,
+          hands: [HandPose(landmarks: buildHand(i * 0.01, true))],
+        ),
+      );
+
+      final result = useCase.execute(
+        referenceSign: refSign,
+        attemptFrames: mirroredAttempt,
+      );
+
+      expect(result.overallConfidence, greaterThanOrEqualTo(0.75));
+      expect(result.verdict, PracticeVerdict.mastered);
     });
   });
 }
