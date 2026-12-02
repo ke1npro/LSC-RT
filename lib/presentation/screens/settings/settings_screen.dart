@@ -153,8 +153,8 @@ class SettingsScreen extends StatelessWidget {
                     iconColor: AppColors.guideViolet,
                     title: 'Señas precargadas del banco base',
                     subtitle: settingsVm.preloadedSignsCount > 0
-                        ? 'Activa o desactiva la lectura del banco base (${settingsVm.preloadedSignsCount} señas con insignia P).'
-                        : 'Activa o desactiva las señas iniciales del sistema (insignia P).',
+                        ? 'Activa o desactiva el banco visual de referencia para Avatar (${settingsVm.preloadedSignsCount} señas con insignia P).'
+                        : 'Activa o desactiva el banco visual de referencia para Avatar (insignia P).',
                     value: settingsVm.showPreloadedSigns,
                     onChanged: (val) async {
                       await settingsVm.setShowPreloadedSigns(val);

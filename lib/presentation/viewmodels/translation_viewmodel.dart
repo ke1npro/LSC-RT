@@ -86,8 +86,10 @@ class TranslationViewModel extends ChangeNotifier {
       _calibrationBuffer.length / totalCalibrationSamples;
 
   int get calibratedSignsCount => signRepository.calibratedCount;
-  int get dictionarySignsCount => dictionaryRepository.allSigns.length;
-  bool get hasDictionarySigns => dictionaryRepository.allSigns.isNotEmpty;
+  int get dictionarySignsCount =>
+      dictionaryRepository.allSigns.where((s) => !s.isPreloaded).length;
+  bool get hasDictionarySigns =>
+      dictionaryRepository.allSigns.any((s) => !s.isPreloaded);
 
   Future<void> initialize() async {
     _statusMessage = 'Cargando base de datos LSC...';

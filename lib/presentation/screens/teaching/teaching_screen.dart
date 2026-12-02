@@ -197,7 +197,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
 
                   const SizedBox(height: 18),
 
-                  if (vm.dictionaryRepository.allSigns.isEmpty)
+                  if (!vm.hasPracticeSigns)
                     _buildEmptyDictionaryBanner()
                   else if (signs.isEmpty)
                     Padding(

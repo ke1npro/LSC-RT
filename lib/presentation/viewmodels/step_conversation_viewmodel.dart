@@ -130,7 +130,9 @@ class StepConversationViewModel extends ChangeNotifier {
   bool get isHistoryExpanded => _isHistoryExpanded;
   String? get errorMessage => _errorMessage;
 
-  List<RecordedSign> get dictionarySigns => dictionaryRepository.allSigns;
+  List<RecordedSign> get dictionarySigns => dictionaryRepository.allSigns
+      .where((s) => !s.isPreloaded)
+      .toList(growable: false);
 
   bool get isFrontCamera =>
       cameraDataSource.currentCamera?.lensDirection ==
@@ -454,7 +456,7 @@ class StepConversationViewModel extends ChangeNotifier {
 
       final result = segmentAndTranslateUseCase.execute(
         recordedFrames: frames,
-        dictionarySigns: dictionaryRepository.allSigns,
+        dictionarySigns: dictionarySigns,
       );
 
       _lastTranslationResult = result;

@@ -14,6 +14,7 @@ import 'package:sign_language_app/domain/entities/hand_pose.dart';
 import 'package:sign_language_app/domain/entities/landmark_point.dart';
 import 'package:sign_language_app/domain/entities/recorded_sign.dart';
 import 'package:sign_language_app/domain/usecases/evaluate_recorded_sign_practice_usecase.dart';
+import 'package:sign_language_app/domain/usecases/recognize_dictionary_sign_usecase.dart';
 import 'package:sign_language_app/presentation/widgets/preloaded_sign_badge.dart';
 
 void main() {
@@ -153,6 +154,37 @@ void main() {
 
       expect(result.overallConfidence, greaterThanOrEqualTo(0.75));
       expect(result.verdict, PracticeVerdict.mastered);
+    });
+
+    test('RecognizeDictionarySignUseCase ignores preloaded signs and keeps user recognition clean',
+        () async {
+      final tempDir = await Directory.systemTemp.createTemp('lsc_preloaded_rec_');
+      try {
+        final localStorage = LocalStorageDataSource();
+        final settings = SettingsRepositoryImpl(localStorage);
+        await settings.initialize();
+        final repo = DictionaryRepositoryImpl(
+          EncryptedFileDataSource(SecureStorageDataSource(legacyStorage: localStorage)),
+          baseDir: tempDir,
+          settingsRepository: settings,
+        );
+        await repo.initialize();
+        expect(repo.allSigns.length, 50);
+
+        final recognizer = RecognizeDictionarySignUseCase(repo);
+        final hand = HandPose(
+          landmarks: List.generate(
+            21,
+            (i) => LandmarkPoint(x: 0.45 + i * 0.002, y: 0.55 - i * 0.002),
+          ),
+        );
+        for (int i = 0; i < 6; i++) {
+          final pred = recognizer.execute(hands: [hand]);
+          expect(pred, isNull);
+        }
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
     });
   });
 }

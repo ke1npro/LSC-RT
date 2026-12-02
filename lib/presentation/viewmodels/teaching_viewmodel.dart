@@ -119,9 +119,15 @@ class TeachingViewModel extends ChangeNotifier {
   bool get isCameraPermissionDenied => cameraDataSource.isPermissionDenied;
   String? get cameraErrorMessage => cameraDataSource.errorMessage;
 
+  List<RecordedSign> get _practiceEligibleSigns => dictionaryRepository.allSigns
+      .where((s) => !s.isPreloaded)
+      .toList(growable: false);
+
+  bool get hasPracticeSigns => _practiceEligibleSigns.isNotEmpty;
+
   List<String> get categories {
     final cats = <String>{'Todos'};
-    for (final s in dictionaryRepository.allSigns) {
+    for (final s in _practiceEligibleSigns) {
       if (s.category.trim().isNotEmpty) {
         cats.add(s.category.trim());
       }
@@ -130,7 +136,7 @@ class TeachingViewModel extends ChangeNotifier {
   }
 
   List<RecordedSign> get filteredSigns {
-    var signs = dictionaryRepository.allSigns;
+    var signs = _practiceEligibleSigns;
     if (_selectedCategory != 'Todos') {
       signs = signs
           .where((s) => s.category.toLowerCase() == _selectedCategory.toLowerCase())
@@ -378,7 +384,7 @@ class TeachingViewModel extends ChangeNotifier {
         _evaluationResult = evaluatePracticeUseCase.execute(
           referenceSign: _selectedSign!,
           attemptFrames: frames,
-          otherSigns: dictionaryRepository.allSigns,
+          otherSigns: _practiceEligibleSigns,
         );
       }
       _mode = TeachingMode.practiceResult;

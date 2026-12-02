@@ -38,7 +38,9 @@ class RecognizeDictionarySignUseCase {
       return null;
     }
 
-    final signs = _dictionaryRepository.allSigns;
+    final signs = _dictionaryRepository.allSigns
+        .where((s) => !s.isPreloaded)
+        .toList(growable: false);
     if (signs.isEmpty) {
       reset();
       return null;
