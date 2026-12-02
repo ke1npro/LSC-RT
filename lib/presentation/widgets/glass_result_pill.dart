@@ -42,7 +42,7 @@ class GlassResultPill extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: prediction != null && prediction!.isRecognized
                       ? AppColors.cyanAccent.withValues(alpha: 0.15)
-                      : Colors.white.withValues(alpha: 0.05),
+                      : AppColors.surfaceGlass,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: prediction != null && prediction!.isRecognized
@@ -92,7 +92,7 @@ class GlassResultPill extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                         child: LinearProgressIndicator(
                           value: prediction!.confidence.clamp(0.0, 1.0),
-                          backgroundColor: Colors.white.withValues(alpha: 0.1),
+                          backgroundColor: AppColors.textPrimary.withValues(alpha: 0.12),
                           valueColor: AlwaysStoppedAnimation<Color>(
                             prediction!.confidence > 0.80
                                 ? AppColors.mintGreen
@@ -133,7 +133,7 @@ class GlassResultPill extends StatelessWidget {
                   opacity: 0.45,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: AppColors.surfaceGlass,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.glassBorder),
                     ),

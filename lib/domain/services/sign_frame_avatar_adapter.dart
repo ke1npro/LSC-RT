@@ -11,6 +11,9 @@ class SignFrameAvatarAdapter {
   static const double canonicalWidth = 360.0;
   static const double canonicalHeight = 640.0;
   static const double portraitSourceAspect = canonicalWidth / canonicalHeight;
+  static const double landscapeSourceAspect = 16.0 / 9.0;
+  static const double landscapeWidth = 640.0;
+  static const double landscapeHeight = 360.0;
 
   static const FaceBounds _syntheticFace = FaceBounds(
     left: 0.38,
@@ -19,14 +22,31 @@ class SignFrameAvatarAdapter {
     height: 0.16,
   );
 
+  static const FaceBounds _syntheticLandscapeFace = FaceBounds(
+    left: 0.42,
+    top: 0.16,
+    width: 0.16,
+    height: 0.18,
+  );
+
   /// Convierte una seña grabada del diccionario ([RecordedSign]) en [AvatarSignData].
   static AvatarSignData toAvatarSignData(
     RecordedSign sign,
     ResolveBodyPoseUseCase poseUseCase,
   ) {
+    final effectiveAspect = sign.sourceAspect ??
+        (sign.isPreloaded ? landscapeSourceAspect : portraitSourceAspect);
+    final isLandscape = effectiveAspect >= 1.0;
+
     poseUseCase.reset();
     final avatarFrames = sign.frames
-        .map((frame) => toAvatarFrame(frame, poseUseCase))
+        .map(
+          (frame) => toAvatarFrame(
+            frame,
+            poseUseCase,
+            isLandscape: isLandscape,
+          ),
+        )
         .toList(growable: false);
 
     return AvatarSignData(
@@ -39,46 +59,60 @@ class SignFrameAvatarAdapter {
       fps: sign.fps > 0 ? sign.fps : 20.0,
       durationSeconds: sign.durationMs / 1000.0,
       apexFrame: avatarFrames.isEmpty ? 0 : avatarFrames.length ~/ 2,
-      pedagogicalMetadata: const PedagogicalMetadata(
-        description: 'Seña grabada en tu diccionario personal.',
-        instructions: 'Reproduce la secuencia capturada en el diccionario.',
+      pedagogicalMetadata: PedagogicalMetadata(
+        description: sign.isPreloaded
+            ? 'Seña precargada de Lengua de Señas Colombiana.'
+            : 'Seña grabada en tu diccionario personal.',
+        instructions: 'Imita la postura y el movimiento mostrado.',
         handshapeDescription: 'Configuración capturada.',
         movementDescription: 'Movimiento grabado.',
         locationDescription: 'Espacio frontal.',
       ),
       frames: avatarFrames,
-      sourceAspect: portraitSourceAspect,
+      sourceAspect: effectiveAspect,
       isFromDictionary: true,
       isPreloaded: sign.isPreloaded,
+      videoAssetPath: sign.videoAssetPath,
     );
   }
 
-  /// Construye un [AvatarFrame] a partir de [frame] usando [poseUseCase]
-  /// en un lienzo canónico vertical 9:16.
+  /// Construye un [AvatarFrame] a partir de [frame] usando [poseUseCase].
   static AvatarFrame toAvatarFrame(
     SignFrameLandmarks frame,
-    ResolveBodyPoseUseCase poseUseCase,
-  ) {
+    ResolveBodyPoseUseCase poseUseCase, {
+    bool isLandscape = false,
+  }) {
+    final logicalW = isLandscape ? landscapeWidth : canonicalWidth;
+    final logicalH = isLandscape ? landscapeHeight : canonicalHeight;
+    final face = isLandscape ? _syntheticLandscapeFace : _syntheticFace;
+
     final pose = poseUseCase.execute(
       hands: frame.hands,
-      faces: const [_syntheticFace],
-      logicalWidth: canonicalWidth,
-      logicalHeight: canonicalHeight,
+      faces: [face],
+      logicalWidth: logicalW,
+      logicalHeight: logicalH,
     );
 
     final Map<String, AvatarPoint> torso = {
-      'nose': AvatarPoint(_syntheticFace.centerX, _syntheticFace.centerY),
-      'left_shoulder': const AvatarPoint(0.66, 0.365),
-      'right_shoulder': const AvatarPoint(0.34, 0.365),
+      'nose': AvatarPoint(face.centerX, face.centerY),
+      'left_shoulder': isLandscape
+          ? const AvatarPoint(0.61, 0.37)
+          : const AvatarPoint(0.66, 0.365),
+      'right_shoulder': isLandscape
+          ? const AvatarPoint(0.39, 0.37)
+          : const AvatarPoint(0.34, 0.365),
     };
 
     for (final arm in pose.arms) {
       // En pantalla (espejo frente al usuario), x > 0.5 corresponde al lado
       // izquierdo del personaje (shoulderL) y x < 0.5 al lado derecho (shoulderR).
       final prefix = arm.isRightArm ? 'left' : 'right';
-      torso['${prefix}_shoulder'] = _logicalToNormalized(arm.shoulder);
-      torso['${prefix}_elbow'] = _logicalToNormalized(arm.elbow);
-      torso['${prefix}_wrist'] = _logicalToNormalized(arm.wrist);
+      torso['${prefix}_shoulder'] =
+          _logicalToNormalized(arm.shoulder, logicalW, logicalH);
+      torso['${prefix}_elbow'] =
+          _logicalToNormalized(arm.elbow, logicalW, logicalH);
+      torso['${prefix}_wrist'] =
+          _logicalToNormalized(arm.wrist, logicalW, logicalH);
     }
 
     List<AvatarPoint>? leftHandPts;
@@ -114,10 +148,14 @@ class SignFrameAvatarAdapter {
     return false;
   }
 
-  static AvatarPoint _logicalToNormalized(LandmarkPoint p) {
+  static AvatarPoint _logicalToNormalized(
+    LandmarkPoint p,
+    double logicalW,
+    double logicalH,
+  ) {
     return AvatarPoint(
-      (p.x / canonicalWidth) + 0.5,
-      (p.y / canonicalHeight) + 0.5,
+      (p.x / logicalW) + 0.5,
+      (p.y / logicalH) + 0.5,
       p.z,
     );
   }

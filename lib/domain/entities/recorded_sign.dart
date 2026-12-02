@@ -70,6 +70,8 @@ class RecordedSign {
   final DateTime createdAt;
   final List<SignFrameLandmarks> frames;
   final bool isPreloaded;
+  final String? videoAssetPath;
+  final double? sourceAspect;
 
   const RecordedSign({
     required this.id,
@@ -83,6 +85,8 @@ class RecordedSign {
     required this.createdAt,
     required this.frames,
     this.isPreloaded = false,
+    this.videoAssetPath,
+    this.sourceAspect,
   });
 
   int get frameCount => frames.length;
@@ -106,6 +110,8 @@ class RecordedSign {
     DateTime? createdAt,
     List<SignFrameLandmarks>? frames,
     bool? isPreloaded,
+    String? videoAssetPath,
+    double? sourceAspect,
   }) {
     return RecordedSign(
       id: id ?? this.id,
@@ -119,6 +125,8 @@ class RecordedSign {
       createdAt: createdAt ?? this.createdAt,
       frames: frames ?? this.frames,
       isPreloaded: isPreloaded ?? this.isPreloaded,
+      videoAssetPath: videoAssetPath ?? this.videoAssetPath,
+      sourceAspect: sourceAspect ?? this.sourceAspect,
     );
   }
 
@@ -133,6 +141,8 @@ class RecordedSign {
         'totalTakesEvaluated': totalTakesEvaluated,
         'createdAt': createdAt.toIso8601String(),
         if (isPreloaded) 'isPreloaded': true,
+        'videoAssetPath': ?videoAssetPath,
+        'sourceAspect': ?sourceAspect,
         'frames': frames.map((f) => f.toJson()).toList(),
       };
 
@@ -155,6 +165,8 @@ class RecordedSign {
           DateTime.now(),
       frames: rawFrames,
       isPreloaded: json['isPreloaded'] as bool? ?? false,
+      videoAssetPath: json['videoAssetPath'] as String?,
+      sourceAspect: (json['sourceAspect'] as num?)?.toDouble(),
     );
   }
 }

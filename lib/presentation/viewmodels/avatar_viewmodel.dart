@@ -33,6 +33,7 @@ class AvatarViewModel extends ChangeNotifier {
 
   // Tema del Avatar (por defecto: Intérprete profesional en estudio)
   AvatarTheme _theme = AvatarTheme.interpreter();
+  bool _preferRealVideo = true;
 
   AvatarViewModel(
     this.motionDataSource, {
@@ -41,6 +42,7 @@ class AvatarViewModel extends ChangeNotifier {
 
   bool get isInitialized => _isInitialized;
   bool get isRefreshing => _isRefreshing;
+  bool get preferRealVideo => _preferRealVideo;
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
   List<AvatarSignData> get sentenceSequence =>
@@ -114,6 +116,24 @@ class AvatarViewModel extends ChangeNotifier {
       return _sentenceSequence[idx].displayName;
     }
     return '';
+  }
+
+  String? get currentWordVideoAssetPath {
+    if (_sentenceSequence.isEmpty) return null;
+    final idx = currentWordIndex;
+    if (idx >= 0 && idx < _sentenceSequence.length) {
+      return _sentenceSequence[idx].videoAssetPath;
+    }
+    return null;
+  }
+
+  bool get sentenceHasAnyPreloadedVideo =>
+      _sentenceSequence.any((s) => s.videoAssetPath != null);
+
+  /// Alterna entre mostrar video real 360p (en precargadas) y Avatar dinámico.
+  void toggleVisualMode() {
+    _preferRealVideo = !_preferRealVideo;
+    notifyListeners();
   }
 
   Future<void> initialize() async {

@@ -3,13 +3,16 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import '../../core/config/offline_video_config.dart';
+import '../../core/theme/avatar_theme.dart';
 import '../../core/utils/app_logger.dart';
 import '../../data/datasources/camera_datasource.dart';
 import '../../data/datasources/video_landmarker_datasource.dart';
+import '../../domain/entities/avatar_sign_data.dart';
 import '../../domain/entities/body_pose.dart';
 import '../../domain/entities/recorded_sign.dart';
 import '../../domain/repositories/i_dictionary_repository.dart';
 import '../../domain/repositories/i_settings_repository.dart';
+import '../../domain/services/sign_frame_avatar_adapter.dart';
 import '../../domain/usecases/evaluate_recorded_sign_practice_usecase.dart';
 import '../../domain/usecases/resolve_body_pose_usecase.dart';
 
@@ -47,10 +50,12 @@ class TeachingViewModel extends ChangeNotifier {
   String _selectedCategory = 'Todos';
   String _searchQuery = '';
 
-  // Animación de demostración del esqueleto guía
+  // Animación de demostración (Video 360p para precargadas o Avatar de estudio)
   int _demoFrameIndex = 0;
   Timer? _demoTimer;
   double _demoSpeed = 1.0;
+  bool _preferRealVideo = true;
+  AvatarSignData? _demoAvatarData;
 
   // Grabación offline de práctica (máx 6s)
   static const double maxPracticeSeconds = 6.0;
@@ -78,6 +83,23 @@ class TeachingViewModel extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   int get demoFrameIndex => _demoFrameIndex;
   double get demoSpeed => _demoSpeed;
+  bool get preferRealVideo => _preferRealVideo;
+  bool get hasPreloadedVideoDemo => _selectedSign?.videoAssetPath != null;
+
+  AvatarFrame? get demoAvatarFrame {
+    final frames = _demoAvatarData?.frames;
+    if (frames == null || frames.isEmpty) return null;
+    final idx = _demoFrameIndex.clamp(0, frames.length - 1);
+    return frames[idx];
+  }
+
+  AvatarCameraAnchor? get demoAvatarAnchor => _demoAvatarData?.cameraAnchor;
+
+  AvatarTheme get demoAvatarTheme {
+    final aspect = _demoAvatarData?.sourceAspect;
+    if (aspect == null) return AvatarTheme.interpreter();
+    return AvatarTheme.interpreter().copyWith(sourceAspect: aspect);
+  }
 
   int get countdownSeconds => _countdownSeconds;
   double get recordingSeconds => _recordingSeconds;
@@ -164,9 +186,20 @@ class TeachingViewModel extends ChangeNotifier {
     _selectedSign = sign;
     _mode = TeachingMode.demonstration;
     _demoFrameIndex = 0;
+    _preferRealVideo = true;
     _errorMessage = null;
     resolveBodyPoseUseCase.reset();
+    _demoAvatarData = SignFrameAvatarAdapter.toAvatarSignData(
+      sign,
+      resolveBodyPoseUseCase,
+    );
     _startDemoLoop();
+    notifyListeners();
+  }
+
+  /// Alterna entre el video real (~360p) y el Avatar dinámico en señas precargadas.
+  void toggleDemoVisualMode() {
+    _preferRealVideo = !_preferRealVideo;
     notifyListeners();
   }
 

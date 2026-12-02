@@ -56,12 +56,12 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF161B2E),
+          backgroundColor: AppColors.surface,
           title: Text(
             similarity.isDuplicate
                 ? '¿Guardar seña duplicada?'
                 : '¿Guardar seña similar?',
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppColors.textPrimary),
           ),
           content: Text(
             'Esta grabación tiene ${closest.similarityPercent}% de similitud con "${closest.existingSign.word}". '
@@ -177,8 +177,11 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161B2E),
-        title: const Text('¿Descartar grabación?', style: TextStyle(color: Colors.white)),
+        backgroundColor: AppColors.surface,
+        title: Text(
+          '¿Descartar grabación?',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
         content: Text(
           'Se eliminarán los videos y datos temporales de esta sesión.',
           style: TextStyle(color: AppColors.textSecondary),
@@ -252,7 +255,7 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
         TextField(
           controller: _wordController,
           textCapitalization: TextCapitalization.characters,
-          style: const TextStyle(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
           decoration: InputDecoration(
             hintText: 'Ej. BUENOS DIAS, GRACIAS, AGUA...',
             hintStyle: TextStyle(color: AppColors.textSecondary),
@@ -324,7 +327,9 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
                 selected: vm.requiredHands == 1,
                 selectedColor: AppColors.cyanAccent,
                 labelStyle: TextStyle(
-                  color: vm.requiredHands == 1 ? Colors.black : Colors.white,
+                  color: vm.requiredHands == 1
+                      ? AppColors.onAccent
+                      : AppColors.textPrimary,
                 ),
                 onSelected: (_) => vm.updateMetadata(requiredHands: 1),
               ),
@@ -341,7 +346,9 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
                 selected: vm.requiredHands == 2,
                 selectedColor: AppColors.cyanAccent,
                 labelStyle: TextStyle(
-                  color: vm.requiredHands == 2 ? Colors.black : Colors.white,
+                  color: vm.requiredHands == 2
+                      ? AppColors.onAccent
+                      : AppColors.textPrimary,
                 ),
                 onSelected: (_) => vm.updateMetadata(requiredHands: 2),
               ),
@@ -367,7 +374,7 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
               selected: isSelected,
               selectedColor: AppColors.cyanAccent,
               labelStyle: TextStyle(
-                color: isSelected ? AppColors.onAccent : Colors.white,
+                color: isSelected ? AppColors.onAccent : AppColors.textPrimary,
               ),
               onSelected: (_) {
                 _categoryController.text = cat;
@@ -755,7 +762,7 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
               children: [
                 CircleAvatar(
                   backgroundColor: isWinner ? AppColors.cyanAccent : AppColors.surfaceGlass,
-                  foregroundColor: isWinner ? Colors.black : Colors.white,
+                  foregroundColor: isWinner ? AppColors.onAccent : AppColors.textPrimary,
                   child: Text('${take.takeNumber}'),
                 ),
                 const SizedBox(width: 14),
@@ -781,10 +788,10 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
                                 color: AppColors.cyanAccent,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'MEJOR MUESTRA',
                                 style: TextStyle(
-                                  color: Colors.black,
+                                  color: AppColors.onAccent,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -958,7 +965,8 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
             backgroundColor: (eval?.isAcceptable ?? false)
                 ? AppColors.cyanAccent
                 : Colors.grey.shade700,
-            foregroundColor: (eval?.isAcceptable ?? false) ? Colors.black : Colors.white60,
+            foregroundColor:
+                (eval?.isAcceptable ?? false) ? AppColors.onAccent : Colors.white70,
             minimumSize: const Size.fromHeight(52),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -966,10 +974,13 @@ class _SignRecorderWizardScreenState extends State<SignRecorderWizardScreen> {
               ? () => _handleSave(vm)
               : null,
           icon: vm.isBusy
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.onAccent,
+                  ),
                 )
               : const Icon(Icons.save_rounded),
           label: Text(

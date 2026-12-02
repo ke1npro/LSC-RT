@@ -271,6 +271,7 @@ class AvatarSignData {
   final double? sourceAspect;
   final bool isFromDictionary;
   final bool isPreloaded;
+  final String? videoAssetPath;
   final AvatarCameraAnchor cameraAnchor;
 
   AvatarSignData({
@@ -288,6 +289,7 @@ class AvatarSignData {
     this.sourceAspect,
     this.isFromDictionary = false,
     this.isPreloaded = false,
+    this.videoAssetPath,
     AvatarCameraAnchor? cameraAnchor,
   }) : cameraAnchor = cameraAnchor ?? AvatarCameraAnchor.fromFrames(frames);
 

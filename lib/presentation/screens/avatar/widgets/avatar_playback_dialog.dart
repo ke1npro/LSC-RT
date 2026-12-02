@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/avatar_theme.dart';
 import '../../../viewmodels/avatar_viewmodel.dart';
 import '../../../widgets/avatar/avatar_stage_viewport.dart';
+import '../../../widgets/avatar/preloaded_video_stage.dart';
 
 class AvatarPlaybackDialog extends StatelessWidget {
   final AvatarViewModel viewModel;
@@ -103,21 +104,39 @@ class AvatarPlaybackDialog extends StatelessWidget {
 
                   Divider(height: 1, color: AppColors.glassBorder),
 
-                  // 2. Escenario de estudio con subtítulo karaoke integrado
+                  // 2. Escenario de estudio (Video real ~360p para precargadas o Avatar dinámico)
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      child: AvatarStageViewport(
-                        frame: viewModel.currentFrame,
-                        theme: viewModel.currentFrameTheme,
-                        cameraAnchor: viewModel.currentCameraAnchor,
-                        rightHandTrail: viewModel.rightHandTrail,
-                        leftHandTrail: viewModel.leftHandTrail,
-                        words: viewModel.sentenceWords,
-                        activeWordIndex: viewModel.currentWordIndex,
-                        fallbackSubtitle: 'Intérprete en posición de reposo',
-                        borderRadius: 20,
-                      ),
+                      child: (viewModel.preferRealVideo &&
+                              viewModel.currentWordVideoAssetPath != null)
+                          ? PreloadedVideoStage(
+                              videoAssetPath:
+                                  viewModel.currentWordVideoAssetPath!,
+                              isPlaying: viewModel.isPlaying,
+                              playbackSpeed: viewModel.playbackSpeed,
+                              looping: true,
+                              fallbackFrame: viewModel.currentFrame,
+                              fallbackTheme: viewModel.currentFrameTheme,
+                              fallbackAnchor: viewModel.currentCameraAnchor,
+                              words: viewModel.sentenceWords,
+                              activeWordIndex: viewModel.currentWordIndex,
+                              fallbackSubtitle:
+                                  'Intérprete en posición de reposo',
+                              borderRadius: 20,
+                            )
+                          : AvatarStageViewport(
+                              frame: viewModel.currentFrame,
+                              theme: viewModel.currentFrameTheme,
+                              cameraAnchor: viewModel.currentCameraAnchor,
+                              rightHandTrail: viewModel.rightHandTrail,
+                              leftHandTrail: viewModel.leftHandTrail,
+                              words: viewModel.sentenceWords,
+                              activeWordIndex: viewModel.currentWordIndex,
+                              fallbackSubtitle:
+                                  'Intérprete en posición de reposo',
+                              borderRadius: 20,
+                            ),
                     ),
                   ),
 
@@ -227,6 +246,46 @@ class AvatarPlaybackDialog extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
+                        if (viewModel.sentenceHasAnyPreloadedVideo) ...[
+                          InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => viewModel.toggleVisualMode(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.background,
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: AppColors.glassBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    viewModel.preferRealVideo
+                                        ? Icons.accessibility_new_rounded
+                                        : Icons.ondemand_video_rounded,
+                                    color: AppColors.mintGreen,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    viewModel.preferRealVideo
+                                        ? 'Avatar'
+                                        : 'Video',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                         PopupMenuButton<AvatarTheme>(
                           tooltip: 'Estilo Visual del Avatar',
                           onSelected: (t) => viewModel.setTheme(t),

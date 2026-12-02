@@ -4,10 +4,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/recorded_sign.dart';
 import '../../../domain/usecases/evaluate_recorded_sign_practice_usecase.dart';
 import '../../viewmodels/teaching_viewmodel.dart';
+import '../../widgets/avatar/avatar_stage_viewport.dart';
+import '../../widgets/avatar/preloaded_video_stage.dart';
 import '../../widgets/camera_viewport.dart';
 import '../../widgets/glass_top_bar.dart';
 import '../../widgets/preloaded_sign_badge.dart';
-import '../../widgets/painters/body_pose_painter.dart';
 import 'widgets/practice_attempt_player.dart';
 
 class TeachingScreen extends StatefulWidget {
@@ -390,6 +391,21 @@ class _TeachingScreenState extends State<TeachingScreen> {
           ),
         ),
         actions: [
+          if (vm.hasPreloadedVideoDemo)
+            TextButton.icon(
+              onPressed: () => vm.toggleDemoVisualMode(),
+              icon: Icon(
+                vm.preferRealVideo
+                    ? Icons.accessibility_new_rounded
+                    : Icons.ondemand_video_rounded,
+                color: AppColors.mintGreen,
+                size: 18,
+              ),
+              label: Text(
+                vm.preferRealVideo ? 'Avatar' : 'Video',
+                style: TextStyle(color: AppColors.mintGreen),
+              ),
+            ),
           TextButton.icon(
             onPressed: () => vm.cycleDemoSpeed(),
             icon: Icon(Icons.speed_rounded, color: AppColors.cyanAccent, size: 18),
@@ -404,62 +420,56 @@ class _TeachingScreenState extends State<TeachingScreen> {
         child: Column(
           children: [
             Expanded(
-              child: Container(
-                margin: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0A0E1A),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.glassBorder),
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final size = Size(constraints.maxWidth, constraints.maxHeight);
-                    final pose = vm.buildDemoPose(size);
-
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (pose != null)
-                          CustomPaint(
-                            size: Size.infinite,
-                            painter: BodyPosePainter(
-                              pose: pose,
-                              showOverlay: true,
-                              showFace: false,
-                              isMirrored: false,
-                            ),
-                          )
-                        else
-                          Center(
-                            child: Text(
-                              'Sin fotogramas de referencia',
-                              style: TextStyle(color: AppColors.textSecondary),
-                            ),
-                          ),
-                        Positioned(
-                          top: 14,
-                          left: 14,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.65),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.glassBorder),
-                            ),
-                            child: Text(
-                              'Cuadro ${vm.demoFrameIndex + 1} / ${sign.frameCount}  (${sign.isBimanual ? "2 Manos" : "1 Mano"})',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (vm.preferRealVideo && sign.videoAssetPath != null)
+                      PreloadedVideoStage(
+                        videoAssetPath: sign.videoAssetPath!,
+                        isPlaying: true,
+                        playbackSpeed: vm.demoSpeed,
+                        looping: true,
+                        fallbackFrame: vm.demoAvatarFrame,
+                        fallbackTheme: vm.demoAvatarTheme,
+                        fallbackAnchor: vm.demoAvatarAnchor,
+                        words: [sign.word],
+                        activeWordIndex: 0,
+                      )
+                    else
+                      AvatarStageViewport(
+                        frame: vm.demoAvatarFrame,
+                        theme: vm.demoAvatarTheme,
+                        cameraAnchor: vm.demoAvatarAnchor,
+                        words: [sign.word],
+                        activeWordIndex: 0,
+                        fallbackSubtitle: 'Sin fotogramas de referencia',
+                      ),
+                    Positioned(
+                      top: 14,
+                      left: 14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Text(
+                          vm.preferRealVideo && sign.videoAssetPath != null
+                              ? 'Video Real (${sign.isBimanual ? "2 Manos" : "1 Mano"})'
+                              : 'Avatar · Cuadro ${vm.demoFrameIndex + 1} / ${sign.frameCount} (${sign.isBimanual ? "2 Manos" : "1 Mano"})',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    );
-                  },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

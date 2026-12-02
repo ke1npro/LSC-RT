@@ -44,6 +44,20 @@ void main() {
         expect(repo.allSigns.length, 50);
         expect(repo.allSigns.every((s) => s.isPreloaded), isTrue);
         expect(
+          repo.allSigns.every(
+            (s) => s.videoAssetPath != null && s.videoAssetPath!.endsWith('.mp4'),
+          ),
+          isTrue,
+        );
+        expect(
+          repo.allSigns.every(
+            (s) =>
+                s.sourceAspect != null &&
+                (s.sourceAspect! - (16.0 / 9.0)).abs() < 0.01,
+          ),
+          isTrue,
+        );
+        expect(
           repo.allSigns.every((s) => DictionaryImportValidator.isValidSignJson(s.toJson())),
           isTrue,
         );

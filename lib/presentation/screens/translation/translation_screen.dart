@@ -295,13 +295,13 @@ class _TranslationScreenState extends State<TranslationScreen> {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? Colors.black : AppColors.textSecondary,
+                color: selected ? AppColors.onAccent : AppColors.textSecondary,
               ),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.black : AppColors.textSecondary,
+                  color: selected ? AppColors.onAccent : AppColors.textSecondary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
                 ),
@@ -357,7 +357,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
                           decoration: BoxDecoration(
                             color: isLast
                                 ? AppColors.cyanAccent.withValues(alpha: 0.2)
-                                : Colors.white.withValues(alpha: 0.06),
+                                : AppColors.surfaceGlass,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isLast

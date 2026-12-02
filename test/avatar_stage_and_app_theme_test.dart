@@ -147,5 +147,48 @@ void main() {
       expect(find.text('Buenos días'), findsOneWidget);
       expect(find.text('Papá'), findsOneWidget);
     });
+
+    testWidgets('White-Green light theme preserves readable text/surface contrast',
+        (tester) async {
+      final lightTheme = AppTheme.buildTheme(AppColors.themeWhiteGreen);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          home: Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                color: AppColors.surface,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Diccionario LSC',
+                      style: TextStyle(color: AppColors.textPrimary),
+                    ),
+                    ChoiceChip(
+                      label: Text(
+                        'Todas',
+                        style: TextStyle(color: AppColors.onAccent),
+                      ),
+                      selected: true,
+                      selectedColor: AppColors.cyanAccent,
+                      onSelected: (_) {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(AppColors.isLight, isTrue);
+      expect(AppColors.textPrimary.computeLuminance(), lessThan(0.2));
+      expect(AppColors.surface.computeLuminance(), greaterThan(0.9));
+      expect(AppColors.onAccent, const Color(0xFFFFFFFF));
+      expect(find.text('Diccionario LSC'), findsOneWidget);
+    });
   });
 }

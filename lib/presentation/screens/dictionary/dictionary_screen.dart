@@ -599,7 +599,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 // Barra de Búsqueda
                 TextField(
                   controller: _searchController,
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
                   decoration: InputDecoration(
                     hintText: 'Buscar por seña o categoría...',
                     hintStyle: TextStyle(color: AppColors.textSecondary),
@@ -637,7 +637,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         selected: vm.selectedHandsFilter == null,
                         selectedColor: AppColors.cyanAccent,
                         labelStyle: TextStyle(
-                          color: vm.selectedHandsFilter == null ? Colors.black : Colors.white,
+                          color: vm.selectedHandsFilter == null
+                              ? AppColors.onAccent
+                              : AppColors.textPrimary,
                           fontSize: 12,
                         ),
                         onSelected: (_) => vm.setSelectedHandsFilter(null),
@@ -648,7 +650,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         selected: vm.selectedHandsFilter == 1,
                         selectedColor: AppColors.cyanAccent,
                         labelStyle: TextStyle(
-                          color: vm.selectedHandsFilter == 1 ? Colors.black : Colors.white,
+                          color: vm.selectedHandsFilter == 1
+                              ? AppColors.onAccent
+                              : AppColors.textPrimary,
                           fontSize: 12,
                         ),
                         onSelected: (_) => vm.setSelectedHandsFilter(1),
@@ -659,7 +663,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         selected: vm.selectedHandsFilter == 2,
                         selectedColor: AppColors.cyanAccent,
                         labelStyle: TextStyle(
-                          color: vm.selectedHandsFilter == 2 ? Colors.black : Colors.white,
+                          color: vm.selectedHandsFilter == 2
+                              ? AppColors.onAccent
+                              : AppColors.textPrimary,
                           fontSize: 12,
                         ),
                         onSelected: (_) => vm.setSelectedHandsFilter(2),
