@@ -154,6 +154,14 @@ class SettingsScreen extends StatelessWidget {
                     currentValue: settingsVm.offlineQualityPreset,
                     onChanged: (val) => settingsVm.setOfflineQualityPreset(val),
                   ),
+                  Divider(height: 1, color: AppColors.glassBorder),
+                  _buildOfflineThreadsTile(
+                    icon: Icons.memory_rounded,
+                    iconColor: AppColors.mintGreen,
+                    currentValue: settingsVm.offlineProcessingThreads,
+                    maxThreads: settingsVm.maxProcessingThreads,
+                    onChanged: (val) => settingsVm.setOfflineProcessingThreads(val),
+                  ),
                 ]),
 
                 const SizedBox(height: 28),
@@ -689,6 +697,85 @@ class SettingsScreen extends StatelessWidget {
           )
           .toList(),
       onChanged: onChanged,
+    );
+  }
+
+  Widget _buildOfflineThreadsTile({
+    required IconData icon,
+    required Color iconColor,
+    required int currentValue,
+    required int maxThreads,
+    required ValueChanged<int> onChanged,
+  }) {
+    final safeMax = maxThreads.clamp(1, 16);
+    final safeVal = currentValue.clamp(1, safeMax);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: iconColor, size: 22),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hilos CPU en Procesamiento Offline',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Workers paralelos en CPU (sin GPU activa) para acelerar el análisis usando más RAM.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.mintGreen.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.mintGreen.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Text(
+                  '$safeVal / $safeMax hilos',
+                  style: TextStyle(
+                    color: AppColors.mintGreen,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: safeVal.toDouble(),
+            min: 1,
+            max: safeMax.toDouble(),
+            divisions: safeMax > 1 ? safeMax - 1 : null,
+            activeColor: AppColors.mintGreen,
+            inactiveColor: AppColors.glassBorder,
+            label: '$safeVal',
+            onChanged: safeMax > 1 ? (v) => onChanged(v.round()) : null,
+          ),
+        ],
+      ),
     );
   }
 

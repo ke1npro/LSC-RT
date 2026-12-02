@@ -139,6 +139,81 @@ void main() {
       );
       expect(noMatchResult.hasTranslation, isFalse);
     });
+
+    test('Matches 16:9 preloaded template against 9:16 portrait recording at different FPS', () {
+      // Simular seña precargada en 16:9 a 20 FPS con cuadros finales en reposo
+      const double aspect16x9 = 16.0 / 9.0;
+      const double aspect9x16 = 9.0 / 16.0;
+
+      List<LandmarkPoint> scaledPose(double aspect, double xOffset) {
+        final raw = _openHandAt(x: 0.5, y: 0.55);
+        return raw.map((pt) {
+          final dx = (pt.x - 0.5) / aspect;
+          return LandmarkPoint(
+            x: 0.5 + xOffset + dx,
+            y: pt.y,
+            z: pt.z,
+          );
+        }).toList();
+      }
+
+      final templateFrames = <SignFrameLandmarks>[
+        for (int i = 0; i < 16; i++)
+          SignFrameLandmarks(
+            frameIndex: i,
+            timestampMs: i * 50, // 20 FPS -> ~800ms
+            hands: [
+              HandPose(
+                landmarks: scaledPose(aspect16x9, (i / 15.0) * 0.06),
+              ),
+            ],
+          ),
+        // Últimos 3 cuadros en reposo (simulando bajada de mano al cierre del video)
+        for (int i = 16; i < 19; i++)
+          SignFrameLandmarks(
+            frameIndex: i,
+            timestampMs: i * 50,
+            hands: [HandPose(landmarks: _fistAt(x: 0.5, y: 0.85))],
+          ),
+      ];
+
+      final preloadedTemplate = RecordedSign(
+        id: 'preloaded_test_hola',
+        word: 'HOLA',
+        category: 'Saludos',
+        requiredHands: 1,
+        fps: 20.0,
+        detectionRate: 1.0,
+        averageConfidence: 0.95,
+        totalTakesEvaluated: 1,
+        createdAt: DateTime(2026, 12, 1),
+        isPreloaded: true,
+        sourceAspect: aspect16x9,
+        frames: templateFrames,
+      );
+
+      // Grabación continua en teléfono vertical (9:16 a 15 FPS -> ~66ms/frame) sin bajar manos
+      final portraitRecording = List.generate(12, (i) {
+        return SignFrameLandmarks(
+          frameIndex: i,
+          timestampMs: i * 67,
+          hands: [
+            HandPose(
+              landmarks: scaledPose(aspect9x16, (i / 11.0) * 0.06),
+            ),
+          ],
+        );
+      });
+
+      final result = useCase.execute(
+        recordedFrames: portraitRecording,
+        dictionarySigns: [preloadedTemplate],
+        recordedSourceAspect: aspect9x16,
+      );
+
+      expect(result.hasTranslation, isTrue);
+      expect(result.segments.first.word, equals('HOLA'));
+    });
   });
 
   group('ComposeAvatarResponseUseCase Tests', () {

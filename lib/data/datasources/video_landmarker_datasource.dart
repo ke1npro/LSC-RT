@@ -57,6 +57,7 @@ class VideoLandmarkerDataSource {
     double fps = 20.0,
     int maxDimension = 360,
     bool useGpu = false,
+    int workerThreads = 2,
     int? startMs,
     int? endMs,
   }) async {
@@ -66,6 +67,7 @@ class VideoLandmarkerDataSource {
         'fps': fps,
         'maxDimension': maxDimension,
         'useGpu': useGpu,
+        'workerThreads': workerThreads,
         'startMs': ?startMs,
         'endMs': ?endMs,
       });

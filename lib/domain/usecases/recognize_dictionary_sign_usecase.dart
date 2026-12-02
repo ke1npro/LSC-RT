@@ -79,7 +79,12 @@ class RecognizeDictionarySignUseCase {
     // Evaluar ventana reciente (hasta los últimos 18 frames)
     final windowStart = math.max(0, _liveBuffer.length - 18);
     final windowFrames = _liveBuffer.sublist(windowStart);
-    final queryRaw = _extractSequenceFeatures(windowFrames, activeHandCount, mirrorX: false);
+    final queryRaw = _extractSequenceFeatures(
+      windowFrames,
+      activeHandCount,
+      mirrorX: false,
+      sourceAspect: 9.0 / 16.0,
+    );
     if (queryRaw.isEmpty) {
       return const SignPrediction(label: '?', confidence: 0.0);
     }
@@ -130,8 +135,19 @@ class RecognizeDictionarySignUseCase {
           .toList();
       if (validFrameHands.isEmpty) continue;
 
-      final directRaw = _extractSequenceFeatures(validFrameHands, reqHands, mirrorX: false);
-      final mirroredRaw = _extractSequenceFeatures(validFrameHands, reqHands, mirrorX: true);
+      final signAspect = sign.sourceAspect ?? (9.0 / 16.0);
+      final directRaw = _extractSequenceFeatures(
+        validFrameHands,
+        reqHands,
+        mirrorX: false,
+        sourceAspect: signAspect,
+      );
+      final mirroredRaw = _extractSequenceFeatures(
+        validFrameHands,
+        reqHands,
+        mirrorX: true,
+        sourceAspect: signAspect,
+      );
       if (directRaw.isEmpty || mirroredRaw.isEmpty) continue;
 
       prepared.add(
@@ -152,6 +168,7 @@ class RecognizeDictionarySignUseCase {
     List<List<HandPose>> frameHands,
     int requiredHands, {
     required bool mirrorX,
+    double sourceAspect = 9.0 / 16.0,
   }) {
     if (frameHands.isEmpty) return const [];
 
@@ -169,20 +186,20 @@ class RecognizeDictionarySignUseCase {
         final wrist = hand.wrist;
         final middleBase = hand.middleBase;
 
-        final dxScale = middleBase.x - wrist.x;
+        final dxScale = (middleBase.x - wrist.x) * sourceAspect;
         final dyScale = middleBase.y - wrist.y;
         final rawScale = math.sqrt(dxScale * dxScale + dyScale * dyScale);
         final scale = rawScale > 0.005 ? rawScale : 1.0;
 
-        // 21 landmarks normalizados (invariante a posición y tamaño de mano)
+        // 21 landmarks normalizados (invariante a posición, tamaño y aspect ratio)
         for (int i = 0; i < 21; i++) {
           final pt = hand.landmarks[i];
-          features.add(((pt.x - wrist.x) / scale) * xSign);
+          features.add((((pt.x - wrist.x) * sourceAspect) / scale) * xSign);
           features.add((pt.y - wrist.y) / scale);
         }
 
         // Trayectoria relativa de la muñeca dentro de la ventana
-        features.add(((wrist.x - baseWristX) * 1.4) * xSign);
+        features.add(((wrist.x - baseWristX) * sourceAspect * 1.4) * xSign);
         features.add((wrist.y - baseWristY) * 1.4);
       }
 
@@ -190,7 +207,7 @@ class RecognizeDictionarySignUseCase {
       if (requiredHands >= 2 && ordered.length >= 2) {
         final lw = ordered[0].wrist;
         final rw = ordered[1].wrist;
-        features.add(((rw.x - lw.x) * 1.4) * xSign);
+        features.add(((rw.x - lw.x) * sourceAspect * 1.4) * xSign);
         features.add((rw.y - lw.y) * 1.4);
       }
 

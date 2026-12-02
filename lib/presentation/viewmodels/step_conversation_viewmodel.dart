@@ -436,6 +436,8 @@ class StepConversationViewModel extends ChangeNotifier {
     final int maxDimension =
         OfflineVideoConfig.maxDimensionForPreset(_activeQualityPreset);
     final bool useGpu = settingsRepository?.useGpuDelegate ?? false;
+    final int workerThreads = settingsRepository?.offlineProcessingThreads ??
+        OfflineVideoConfig.defaultProcessingThreads;
 
     try {
       final frames = await videoDataSource.processVideo(
@@ -443,6 +445,7 @@ class StepConversationViewModel extends ChangeNotifier {
         fps: targetFps.toDouble(),
         maxDimension: maxDimension,
         useGpu: useGpu,
+        workerThreads: workerThreads,
         startMs: startMs,
         endMs: endMs,
       );

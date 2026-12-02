@@ -22,6 +22,7 @@ class AvatarViewModel extends ChangeNotifier {
   // Estado de reproducción cinemática
   List<AvatarFrame> _playbackFrames = [];
   List<int> _wordBoundaryIndices = [];
+  int _loopStartWordIndex = 0;
   int _currentFrameIndex = 0;
   bool _isPlaying = false;
   double _playbackSpeed = 1.0;
@@ -51,6 +52,7 @@ class AvatarViewModel extends ChangeNotifier {
       _sentenceSequence.map((s) => s.displayName).toList(growable: false);
   bool get isPlaying => _isPlaying;
   int get currentFrameIndex => _currentFrameIndex;
+  int get loopStartWordIndex => _loopStartWordIndex;
   int get totalFrames => _playbackFrames.length;
   double get playbackSpeed => _playbackSpeed;
   AvatarTheme get theme => _theme;
@@ -242,6 +244,7 @@ class AvatarViewModel extends ChangeNotifier {
     stop();
     _playbackFrames.clear();
     _wordBoundaryIndices.clear();
+    _loopStartWordIndex = 0;
     notifyListeners();
   }
 
@@ -271,6 +274,7 @@ class AvatarViewModel extends ChangeNotifier {
         currentOffset += 8;
       }
     }
+    _loopStartWordIndex = 0;
     _currentFrameIndex = 0;
   }
 
@@ -300,9 +304,48 @@ class AvatarViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Salta directamente a una palabra de la frase y fija desde ahí el inicio
+  /// del bucle para [replay].
+  void seekToWord(int wordIndex, {bool playImmediately = true}) {
+    if (_playbackFrames.isEmpty) {
+      _preparePlaybackFrames();
+    }
+    if (_playbackFrames.isEmpty || _wordBoundaryIndices.isEmpty) return;
+
+    final safeWord =
+        wordIndex.clamp(0, _wordBoundaryIndices.length - 1);
+    _loopStartWordIndex = safeWord;
+    _currentFrameIndex = _wordBoundaryIndices[safeWord].clamp(
+      0,
+      _playbackFrames.length - 1,
+    );
+    _rightHandTrail.clear();
+    _leftHandTrail.clear();
+    if (playImmediately) {
+      _isPlaying = true;
+      _scheduleNextTick();
+    }
+    notifyListeners();
+  }
+
   void replay() {
-    stop();
-    play();
+    if (_playbackFrames.isEmpty) {
+      _preparePlaybackFrames();
+    }
+    if (_playbackFrames.isEmpty) return;
+    final startWord = _wordBoundaryIndices.isEmpty
+        ? 0
+        : _loopStartWordIndex.clamp(0, _wordBoundaryIndices.length - 1);
+    final startFrame = _wordBoundaryIndices.isEmpty
+        ? 0
+        : _wordBoundaryIndices[startWord].clamp(0, _playbackFrames.length - 1);
+    _playbackTimer?.cancel();
+    _rightHandTrail.clear();
+    _leftHandTrail.clear();
+    _currentFrameIndex = startFrame;
+    _isPlaying = true;
+    _scheduleNextTick();
+    notifyListeners();
   }
 
   void seekToFrame(int frameIndex) {

@@ -30,8 +30,9 @@ class SegmentAndTranslateVideoUseCase {
   VideoTranslationResult execute({
     required List<SignFrameLandmarks> recordedFrames,
     required List<RecordedSign> dictionarySigns,
-    double recognitionThreshold = 0.62,
-    double endpointThreshold = 0.65,
+    double recognitionThreshold = 0.58,
+    double endpointThreshold = 0.50,
+    double recordedSourceAspect = 9.0 / 16.0,
   }) {
     if (recordedFrames.isEmpty) {
       return const VideoTranslationResult(
@@ -72,6 +73,13 @@ class SegmentAndTranslateVideoUseCase {
       );
     }
 
+    final spanMs = recordedFrames.length >= 2
+        ? recordedFrames.last.timestampMs - recordedFrames.first.timestampMs
+        : 0;
+    final recordedDtMs = (recordedFrames.length >= 2 && spanMs > 0)
+        ? (spanMs / (recordedFrames.length - 1)).clamp(10.0, 200.0)
+        : 50.0;
+
     final candidates = <TranslatedSignSegment>[];
     final scanStep = recordedFrames.length > 90 ? 2 : 1;
     const lengthMultipliers = [0.65, 1.0, 1.4];
@@ -82,6 +90,8 @@ class SegmentAndTranslateVideoUseCase {
         isForcedEndpoint: endIdx == lastValidIdx,
         recordedFrames: recordedFrames,
         templates: templates,
+        recordedDtMs: recordedDtMs,
+        recordedSourceAspect: recordedSourceAspect,
         endpointThreshold: endpointThreshold,
         recognitionThreshold: recognitionThreshold,
         lengthMultipliers: lengthMultipliers,
@@ -96,6 +106,8 @@ class SegmentAndTranslateVideoUseCase {
         isForcedEndpoint: true,
         recordedFrames: recordedFrames,
         templates: templates,
+        recordedDtMs: recordedDtMs,
+        recordedSourceAspect: recordedSourceAspect,
         endpointThreshold: endpointThreshold,
         recognitionThreshold: recognitionThreshold,
         lengthMultipliers: lengthMultipliers,
@@ -116,6 +128,8 @@ class SegmentAndTranslateVideoUseCase {
     required bool isForcedEndpoint,
     required List<SignFrameLandmarks> recordedFrames,
     required List<_EndpointSignTemplate> templates,
+    required double recordedDtMs,
+    required double recordedSourceAspect,
     required double endpointThreshold,
     required double recognitionThreshold,
     required List<double> lengthMultipliers,
@@ -126,8 +140,12 @@ class SegmentAndTranslateVideoUseCase {
     if (validEndHands.isEmpty) return;
 
     final activeHands = validEndHands.length >= 2 ? 2 : 1;
-    final frameEndpointDirect =
-        _extractStaticHandshape(validEndHands, activeHands, mirrorX: false);
+    final frameEndpointDirect = _extractStaticHandshape(
+      validEndHands,
+      activeHands,
+      mirrorX: false,
+      sourceAspect: recordedSourceAspect,
+    );
     if (frameEndpointDirect.isEmpty) return;
 
     for (final template in templates) {
@@ -137,15 +155,27 @@ class SegmentAndTranslateVideoUseCase {
           _vectorDistance(frameEndpointDirect, template.endpointDirect);
       final epMirroredDist =
           _vectorDistance(frameEndpointDirect, template.endpointMirrored);
-      final epSim = math.exp(-1.2 * math.min(epDirectDist, epMirroredDist));
+      final tailEpSim =
+          math.exp(-1.2 * math.min(epDirectDist, epMirroredDist));
+
+      final activeDirectDist =
+          _vectorDistance(frameEndpointDirect, template.activeEndpointDirect);
+      final activeMirroredDist =
+          _vectorDistance(frameEndpointDirect, template.activeEndpointMirrored);
+      final activeEpSim =
+          math.exp(-1.2 * math.min(activeDirectDist, activeMirroredDist));
+
+      final epSim = math.max(tailEpSim, activeEpSim);
 
       if (!isForcedEndpoint && epSim < endpointThreshold) continue;
 
+      final baseWinLen =
+          (template.durationMs / recordedDtMs).round().clamp(5, 180);
       double bestSim = 0.0;
       int bestStartIdx = -1;
 
       for (final mult in lengthMultipliers) {
-        final winLen = math.max(4, (template.refLength * mult).round());
+        final winLen = math.max(4, (baseWinLen * mult).round());
         final startIdx = math.max(0, endIdx - winLen + 1);
         final windowSlice = recordedFrames
             .sublist(startIdx, endIdx + 1)
@@ -158,6 +188,7 @@ class SegmentAndTranslateVideoUseCase {
           windowSlice,
           activeHands,
           mirrorX: false,
+          sourceAspect: recordedSourceAspect,
         );
         if (queryRaw.isEmpty) continue;
         final querySeq = _resampleSequence(queryRaw, _resampleSteps);
@@ -225,14 +256,23 @@ class SegmentAndTranslateVideoUseCase {
 
     for (final sign in signs) {
       final reqHands = sign.requiredHands >= 2 ? 2 : 1;
+      final signAspect = sign.sourceAspect ?? (9.0 / 16.0);
       final validFrames =
           sign.frames.where((f) => f.isValidFor(reqHands)).toList();
       if (validFrames.isEmpty) continue;
 
-      final directRaw =
-          _extractSequenceFeatures(validFrames, reqHands, mirrorX: false);
-      final mirroredRaw =
-          _extractSequenceFeatures(validFrames, reqHands, mirrorX: true);
+      final directRaw = _extractSequenceFeatures(
+        validFrames,
+        reqHands,
+        mirrorX: false,
+        sourceAspect: signAspect,
+      );
+      final mirroredRaw = _extractSequenceFeatures(
+        validFrames,
+        reqHands,
+        mirrorX: true,
+        sourceAspect: signAspect,
+      );
       if (directRaw.isEmpty || mirroredRaw.isEmpty) continue;
 
       final tailCount = math.min(3, validFrames.length);
@@ -240,28 +280,89 @@ class SegmentAndTranslateVideoUseCase {
 
       final epDirect = _averageStaticVectors(
         tailFrames
-            .map((f) => _extractStaticHandshape(f.hands, reqHands, mirrorX: false))
+            .map(
+              (f) => _extractStaticHandshape(
+                f.hands,
+                reqHands,
+                mirrorX: false,
+                sourceAspect: signAspect,
+              ),
+            )
             .where((v) => v.isNotEmpty)
             .toList(),
       );
       final epMirrored = _averageStaticVectors(
         tailFrames
-            .map((f) => _extractStaticHandshape(f.hands, reqHands, mirrorX: true))
+            .map(
+              (f) => _extractStaticHandshape(
+                f.hands,
+                reqHands,
+                mirrorX: true,
+                sourceAspect: signAspect,
+              ),
+            )
             .where((v) => v.isNotEmpty)
             .toList(),
       );
 
-      if (epDirect.isEmpty || epMirrored.isEmpty) continue;
+      final activeEnd =
+          (validFrames.length * 0.78).round().clamp(1, validFrames.length);
+      final activeStart = math.max(0, activeEnd - tailCount);
+      final activeFrames = validFrames.sublist(activeStart, activeEnd);
+
+      final activeEpDirect = _averageStaticVectors(
+        activeFrames
+            .map(
+              (f) => _extractStaticHandshape(
+                f.hands,
+                reqHands,
+                mirrorX: false,
+                sourceAspect: signAspect,
+              ),
+            )
+            .where((v) => v.isNotEmpty)
+            .toList(),
+      );
+      final activeEpMirrored = _averageStaticVectors(
+        activeFrames
+            .map(
+              (f) => _extractStaticHandshape(
+                f.hands,
+                reqHands,
+                mirrorX: true,
+                sourceAspect: signAspect,
+              ),
+            )
+            .where((v) => v.isNotEmpty)
+            .toList(),
+      );
+
+      if (epDirect.isEmpty ||
+          epMirrored.isEmpty ||
+          activeEpDirect.isEmpty ||
+          activeEpMirrored.isEmpty) {
+        continue;
+      }
+
+      final spanMs = validFrames.length >= 2
+          ? validFrames.last.timestampMs - validFrames.first.timestampMs
+          : 0;
+      final durationMs = (validFrames.length >= 2 && spanMs > 0)
+          ? spanMs.toDouble().clamp(250.0, 9000.0)
+          : ((validFrames.length / (sign.fps > 1.0 ? sign.fps : 20.0)) * 1000.0)
+              .clamp(250.0, 9000.0);
 
       result.add(
         _EndpointSignTemplate(
           word: sign.word,
           requiredHands: reqHands,
-          refLength: validFrames.length.clamp(6, 180),
+          durationMs: durationMs,
           directSequence: _resampleSequence(directRaw, _resampleSteps),
           mirroredSequence: _resampleSequence(mirroredRaw, _resampleSteps),
           endpointDirect: epDirect,
           endpointMirrored: epMirrored,
+          activeEndpointDirect: activeEpDirect,
+          activeEndpointMirrored: activeEpMirrored,
         ),
       );
     }
@@ -273,6 +374,7 @@ class SegmentAndTranslateVideoUseCase {
     List<HandPose> hands,
     int requiredHands, {
     required bool mirrorX,
+    double sourceAspect = 9.0 / 16.0,
   }) {
     final valid = hands.where((h) => h.isValid).toList();
     if (valid.length < requiredHands) return const [];
@@ -286,14 +388,14 @@ class SegmentAndTranslateVideoUseCase {
       final wrist = hand.wrist;
       final middleBase = hand.middleBase;
 
-      final dxScale = middleBase.x - wrist.x;
+      final dxScale = (middleBase.x - wrist.x) * sourceAspect;
       final dyScale = middleBase.y - wrist.y;
       final rawScale = math.sqrt(dxScale * dxScale + dyScale * dyScale);
       final scale = rawScale > 0.005 ? rawScale : 1.0;
 
       for (int i = 0; i < 21; i++) {
         final pt = hand.landmarks[i];
-        features.add(((pt.x - wrist.x) / scale) * xSign);
+        features.add((((pt.x - wrist.x) * sourceAspect) / scale) * xSign);
         features.add((pt.y - wrist.y) / scale);
       }
     }
@@ -322,6 +424,7 @@ class SegmentAndTranslateVideoUseCase {
     List<SignFrameLandmarks> frames,
     int requiredHands, {
     required bool mirrorX,
+    double sourceAspect = 9.0 / 16.0,
   }) {
     if (frames.isEmpty) return const [];
 
@@ -341,25 +444,25 @@ class SegmentAndTranslateVideoUseCase {
         final wrist = hand.wrist;
         final middleBase = hand.middleBase;
 
-        final dxScale = middleBase.x - wrist.x;
+        final dxScale = (middleBase.x - wrist.x) * sourceAspect;
         final dyScale = middleBase.y - wrist.y;
         final rawScale = math.sqrt(dxScale * dxScale + dyScale * dyScale);
         final scale = rawScale > 0.005 ? rawScale : 1.0;
 
         for (int i = 0; i < 21; i++) {
           final pt = hand.landmarks[i];
-          features.add(((pt.x - wrist.x) / scale) * xSign);
+          features.add((((pt.x - wrist.x) * sourceAspect) / scale) * xSign);
           features.add((pt.y - wrist.y) / scale);
         }
 
-        features.add(((wrist.x - baseWristX) * 1.4) * xSign);
+        features.add(((wrist.x - baseWristX) * sourceAspect * 1.4) * xSign);
         features.add((wrist.y - baseWristY) * 1.4);
       }
 
       if (requiredHands >= 2 && ordered.length >= 2) {
         final lw = ordered[0].wrist;
         final rw = ordered[1].wrist;
-        features.add(((rw.x - lw.x) * 1.4) * xSign);
+        features.add(((rw.x - lw.x) * sourceAspect * 1.4) * xSign);
         features.add((rw.y - lw.y) * 1.4);
       }
 
@@ -450,19 +553,23 @@ class SegmentAndTranslateVideoUseCase {
 class _EndpointSignTemplate {
   final String word;
   final int requiredHands;
-  final int refLength;
+  final double durationMs;
   final List<List<double>> directSequence;
   final List<List<double>> mirroredSequence;
   final List<double> endpointDirect;
   final List<double> endpointMirrored;
+  final List<double> activeEndpointDirect;
+  final List<double> activeEndpointMirrored;
 
   const _EndpointSignTemplate({
     required this.word,
     required this.requiredHands,
-    required this.refLength,
+    required this.durationMs,
     required this.directSequence,
     required this.mirroredSequence,
     required this.endpointDirect,
     required this.endpointMirrored,
+    required this.activeEndpointDirect,
+    required this.activeEndpointMirrored,
   });
 }

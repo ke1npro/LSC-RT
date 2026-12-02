@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../core/config/offline_video_config.dart';
 import '../../core/services/biometric_auth_service.dart';
 import '../../domain/repositories/i_dictionary_repository.dart';
 import '../../domain/repositories/i_settings_repository.dart';
@@ -33,6 +34,8 @@ class SettingsViewModel extends ChangeNotifier {
   bool get hasSeenOnboarding => _settingsRepository.hasSeenOnboarding;
   int get offlineVideoFps => _settingsRepository.offlineVideoFps;
   String get offlineQualityPreset => _settingsRepository.offlineQualityPreset;
+  int get offlineProcessingThreads => _settingsRepository.offlineProcessingThreads;
+  int get maxProcessingThreads => OfflineVideoConfig.maxProcessingThreads;
   String get appThemeId => _settingsRepository.appThemeId;
   bool get showPreloadedSigns => _settingsRepository.showPreloadedSigns;
   int get preloadedSignsCount => _dictionaryRepository?.preloadedSignsCount ?? 0;
@@ -100,6 +103,11 @@ class SettingsViewModel extends ChangeNotifier {
 
   Future<void> setOfflineQualityPreset(String value) async {
     await _settingsRepository.setOfflineQualityPreset(value);
+    notifyListeners();
+  }
+
+  Future<void> setOfflineProcessingThreads(int value) async {
+    await _settingsRepository.setOfflineProcessingThreads(value);
     notifyListeners();
   }
 

@@ -16,6 +16,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   static const String _keyHasSeenOnboarding = 'has_seen_onboarding';
   static const String _keyOfflineVideoFps = 'offline_video_fps';
   static const String _keyOfflineQualityPreset = 'offline_quality_preset';
+  static const String _keyOfflineProcessingThreads = 'offline_processing_threads';
   static const String _keyAppThemeId = 'app_theme_id';
   static const String _keyShowPreloadedSigns = 'show_preloaded_signs';
   static const String _keyDisabledSignIds = 'disabled_sign_ids';
@@ -29,6 +30,7 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   bool _hasSeenOnboarding = false;
   int _offlineVideoFps = OfflineVideoConfig.defaultFps;
   String _offlineQualityPreset = OfflineVideoConfig.defaultPreset;
+  int _offlineProcessingThreads = OfflineVideoConfig.defaultProcessingThreads;
   String _appThemeId = AppColors.defaultThemeId;
   bool _showPreloadedSigns = true;
   final Set<String> _disabledSignIds = {};
@@ -63,6 +65,9 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   String get offlineQualityPreset => _offlineQualityPreset;
 
   @override
+  int get offlineProcessingThreads => _offlineProcessingThreads;
+
+  @override
   String get appThemeId => _appThemeId;
 
   @override
@@ -94,6 +99,10 @@ class SettingsRepositoryImpl implements ISettingsRepository {
     _offlineQualityPreset = OfflineVideoConfig.sanitizePreset(
       (await _localStorage.getString(_keyOfflineQualityPreset)) ??
           OfflineVideoConfig.defaultPreset,
+    );
+    _offlineProcessingThreads = OfflineVideoConfig.sanitizeProcessingThreads(
+      (await _localStorage.getInt(_keyOfflineProcessingThreads)) ??
+          OfflineVideoConfig.defaultProcessingThreads,
     );
     _appThemeId = AppColors.sanitizeThemeId(
       await _localStorage.getString(_keyAppThemeId),
@@ -167,6 +176,15 @@ class SettingsRepositoryImpl implements ISettingsRepository {
   Future<void> setOfflineQualityPreset(String value) async {
     _offlineQualityPreset = OfflineVideoConfig.sanitizePreset(value);
     await _localStorage.setString(_keyOfflineQualityPreset, _offlineQualityPreset);
+  }
+
+  @override
+  Future<void> setOfflineProcessingThreads(int value) async {
+    _offlineProcessingThreads = OfflineVideoConfig.sanitizeProcessingThreads(value);
+    await _localStorage.setInt(
+      _keyOfflineProcessingThreads,
+      _offlineProcessingThreads,
+    );
   }
 
   @override

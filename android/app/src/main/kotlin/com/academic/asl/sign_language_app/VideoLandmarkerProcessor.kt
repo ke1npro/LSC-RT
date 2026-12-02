@@ -20,13 +20,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.NonCancellable
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlin.math.min
 
@@ -202,6 +206,7 @@ class VideoLandmarkerProcessor(private val context: Context) : EventChannel.Stre
         fpsTarget: Double = 20.0,
         maxDimension: Int = 360,
         useGpu: Boolean = false,
+        workerThreads: Int = 2,
         startMs: Long? = null,
         endMs: Long? = null,
         onSuccess: (List<Map<String, Any>>) -> Unit,
@@ -220,7 +225,6 @@ class VideoLandmarkerProcessor(private val context: Context) : EventChannel.Stre
             previousJob?.cancelAndJoin()
             if (!isActive) return@launch
 
-            var landmarker: HandLandmarker? = null
             val retriever = MediaMetadataRetriever()
 
             try {
@@ -287,162 +291,74 @@ class VideoLandmarkerProcessor(private val context: Context) : EventChannel.Stre
                 }
 
                 val totalTargetFrames = targetSourceIndices.size
-                val targetIndexToOutputPos = HashMap<Int, Int>(totalTargetFrames)
-                for (pos in targetSourceIndices.indices) {
-                    targetIndexToOutputPos[targetSourceIndices[pos]] = pos
-                }
+                retriever.release()
 
-                landmarker = buildLandmarker(useGpu = useGpu)
-                val frameResults = ArrayList<Map<String, Any>>(totalTargetFrames)
                 val progressInterval = if (totalTargetFrames <= 60) 1 else 2
+                val orderedResults = arrayOfNulls<Map<String, Any>>(totalTargetFrames)
+                val completedCounter = AtomicInteger(0)
 
-                var lastTimestampMs = -1L
-                fun nextSafeTimestampMs(sourceIdx: Int): Long {
-                    val rawTs = ((sourceIdx.toDouble() / sourceFps) * 1000.0).toLong()
-                    val safeTs = if (rawTs <= lastTimestampMs) lastTimestampMs + 1 else rawTs
-                    lastTimestampMs = safeTs
-                    return safeTs
-                }
-
-                fun processDecodedBitmap(
-                    rawBitmap: Bitmap?,
-                    sourceIdx: Int,
-                    outputIdx: Int
-                ) {
-                    val timestampMs = nextSafeTimestampMs(sourceIdx)
-                    if (rawBitmap == null) {
-                        frameResults.add(
-                            mapOf(
-                                "frameIndex" to outputIdx,
-                                "timestampMs" to timestampMs,
-                                "hands" to emptyList<Map<String, Any>>()
-                            )
-                        )
-                    } else {
-                        var scaled: Bitmap? = null
-                        try {
-                            scaled = scaleBitmapIfNeeded(rawBitmap, maxDimension)
-                            val mpImage: MPImage = BitmapImageBuilder(scaled).build()
-                            val result: HandLandmarkerResult =
-                                landmarker.detectForVideo(mpImage, timestampMs)
-                            frameResults.add(
-                                mapOf(
-                                    "frameIndex" to outputIdx,
-                                    "timestampMs" to timestampMs,
-                                    "hands" to extractHands(result)
-                                )
-                            )
-                        } finally {
-                            try {
-                                scaled?.recycle()
-                            } catch (_: Throwable) {}
-                            try {
-                                if (!rawBitmap.isRecycled) rawBitmap.recycle()
-                            } catch (_: Throwable) {}
-                        }
-                    }
-
-                    val completed = outputIdx + 1
-                    if (completed == totalTargetFrames || completed % progressInterval == 0) {
-                        val pct = (completed.toDouble() / totalTargetFrames.toDouble()) * 100.0
-                        postProgress(completed, totalTargetFrames, pct)
-                    }
-                }
-
-                val canUseBatchedDecode =
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && reportedFrameCount > 0
-
-                if (canUseBatchedDecode) {
-                    val batchSize = 15
-                    val bitmapParams = MediaMetadataRetriever.BitmapParams().apply {
-                        preferredConfig = Bitmap.Config.ARGB_8888
-                    }
-                    var batchStart = startSourceIdx
-                    val decodeLimit = endSourceIdx + 1
-                    while (batchStart < decodeLimit) {
-                        if (!isActive) return@launch
-                        val batchEnd = min(decodeLimit, batchStart + batchSize)
-                        val count = batchEnd - batchStart
-
-                        var hasTargetInBatch = false
-                        for (srcIdx in batchStart until batchEnd) {
-                            if (targetIndexToOutputPos.containsKey(srcIdx)) {
-                                hasTargetInBatch = true
-                                break
-                            }
-                        }
-                        if (!hasTargetInBatch) {
-                            batchStart = batchEnd
-                            continue
-                        }
-
-                        val batchBitmaps: List<Bitmap>? = try {
-                            retriever.getFramesAtIndex(batchStart, count, bitmapParams)
-                        } catch (t: Throwable) {
-                            Log.w(TAG, "getFramesAtIndex fallback at $batchStart: ${t.message}")
-                            null
-                        }
-
-                        if (batchBitmaps != null && batchBitmaps.isNotEmpty()) {
-                            for (offset in batchBitmaps.indices) {
-                                val srcIdx = batchStart + offset
-                                val bmp = batchBitmaps[offset]
-                                val outputIdx = targetIndexToOutputPos[srcIdx]
-                                if (!isActive || outputIdx == null) {
-                                    try {
-                                        if (!bmp.isRecycled) bmp.recycle()
-                                    } catch (_: Throwable) {}
-                                    continue
-                                }
-                                processDecodedBitmap(bmp, srcIdx, outputIdx)
-                            }
-                            if (batchBitmaps.size < count) {
-                                for (srcIdx in (batchStart + batchBitmaps.size) until batchEnd) {
-                                    if (!isActive) return@launch
-                                    val outputIdx = targetIndexToOutputPos[srcIdx] ?: continue
-                                    val frameTimeUs = ((srcIdx.toDouble() / sourceFps) * 1_000_000.0).toLong()
-                                    val bmp = retriever.getFrameAtTime(
-                                        frameTimeUs,
-                                        MediaMetadataRetriever.OPTION_CLOSEST
-                                    )
-                                    processDecodedBitmap(bmp, srcIdx, outputIdx)
-                                }
-                            }
-                        } else {
-                            for (srcIdx in batchStart until batchEnd) {
-                                if (!isActive) return@launch
-                                val outputIdx = targetIndexToOutputPos[srcIdx] ?: continue
-                                var bmp: Bitmap? = null
-                                try {
-                                    bmp = retriever.getFrameAtIndex(srcIdx, bitmapParams)
-                                } catch (_: Throwable) {}
-                                if (bmp == null) {
-                                    val frameTimeUs =
-                                        ((srcIdx.toDouble() / sourceFps) * 1_000_000.0).toLong()
-                                    bmp = retriever.getFrameAtTime(
-                                        frameTimeUs,
-                                        MediaMetadataRetriever.OPTION_CLOSEST
-                                    )
-                                }
-                                processDecodedBitmap(bmp, srcIdx, outputIdx)
-                            }
-                        }
-                        batchStart = batchEnd
-                    }
+                val maxCpu = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+                val effectiveWorkers = if (useGpu) {
+                    1
                 } else {
-                    for (outputIdx in targetSourceIndices.indices) {
-                        if (!isActive) return@launch
-                        val srcIdx = targetSourceIndices[outputIdx]
-                        val frameTimeUs = ((srcIdx.toDouble() / sourceFps) * 1_000_000.0).toLong()
-                        val bmp = retriever.getFrameAtTime(
-                            frameTimeUs,
-                            MediaMetadataRetriever.OPTION_CLOSEST
-                        )
-                        processDecodedBitmap(bmp, srcIdx, outputIdx)
+                    workerThreads.coerceIn(1, min(maxCpu, max(1, totalTargetFrames / 8)))
+                }
+
+                if (effectiveWorkers <= 1) {
+                    processChunk(
+                        videoPath = videoPath,
+                        targetSourceIndices = targetSourceIndices,
+                        chunkStartPos = 0,
+                        chunkEndPos = totalTargetFrames,
+                        sourceFps = sourceFps,
+                        reportedFrameCount = reportedFrameCount,
+                        maxDimension = maxDimension,
+                        useGpu = useGpu,
+                        orderedResults = orderedResults,
+                        completedCounter = completedCounter,
+                        totalTargetFrames = totalTargetFrames,
+                        progressInterval = progressInterval
+                    )
+                } else {
+                    val baseSize = totalTargetFrames / effectiveWorkers
+                    val remainder = totalTargetFrames % effectiveWorkers
+                    val chunkRanges = ArrayList<IntRange>(effectiveWorkers)
+                    var pos = 0
+                    for (w in 0 until effectiveWorkers) {
+                        val size = baseSize + if (w < remainder) 1 else 0
+                        if (size > 0) {
+                            chunkRanges.add(pos until (pos + size))
+                            pos += size
+                        }
+                    }
+
+                    coroutineScope {
+                        chunkRanges.map { range ->
+                            async(Dispatchers.Default) {
+                                processChunk(
+                                    videoPath = videoPath,
+                                    targetSourceIndices = targetSourceIndices,
+                                    chunkStartPos = range.first,
+                                    chunkEndPos = range.last + 1,
+                                    sourceFps = sourceFps,
+                                    reportedFrameCount = reportedFrameCount,
+                                    maxDimension = maxDimension,
+                                    useGpu = false,
+                                    orderedResults = orderedResults,
+                                    completedCounter = completedCounter,
+                                    totalTargetFrames = totalTargetFrames,
+                                    progressInterval = progressInterval
+                                )
+                            }
+                        }.awaitAll()
                     }
                 }
 
                 if (!isActive) return@launch
+                val frameResults = ArrayList<Map<String, Any>>(totalTargetFrames)
+                for (item in orderedResults) {
+                    if (item != null) frameResults.add(item)
+                }
                 withContext(Dispatchers.Main) {
                     onSuccess(frameResults)
                 }
@@ -460,10 +376,186 @@ class VideoLandmarkerProcessor(private val context: Context) : EventChannel.Stre
                 try {
                     retriever.release()
                 } catch (_: Throwable) {}
-                try {
-                    landmarker?.close()
-                } catch (_: Throwable) {}
             }
+        }
+    }
+
+    private suspend fun processChunk(
+        videoPath: String,
+        targetSourceIndices: List<Int>,
+        chunkStartPos: Int,
+        chunkEndPos: Int,
+        sourceFps: Double,
+        reportedFrameCount: Int,
+        maxDimension: Int,
+        useGpu: Boolean,
+        orderedResults: Array<Map<String, Any>?>,
+        completedCounter: AtomicInteger,
+        totalTargetFrames: Int,
+        progressInterval: Int,
+    ) = coroutineScope {
+        if (chunkStartPos >= chunkEndPos) return@coroutineScope
+
+        var landmarker: HandLandmarker? = null
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(videoPath)
+            landmarker = buildLandmarker(useGpu = useGpu)
+
+            val chunkSize = chunkEndPos - chunkStartPos
+            val chunkIndexToOutputPos = HashMap<Int, Int>(chunkSize)
+            for (pos in chunkStartPos until chunkEndPos) {
+                chunkIndexToOutputPos[targetSourceIndices[pos]] = pos
+            }
+
+            var lastTimestampMs = -1L
+            fun nextSafeTimestampMs(sourceIdx: Int): Long {
+                val rawTs = ((sourceIdx.toDouble() / sourceFps) * 1000.0).toLong()
+                val safeTs = if (rawTs <= lastTimestampMs) lastTimestampMs + 1 else rawTs
+                lastTimestampMs = safeTs
+                return safeTs
+            }
+
+            fun processDecodedBitmap(
+                rawBitmap: Bitmap?,
+                sourceIdx: Int,
+                outputIdx: Int
+            ) {
+                val timestampMs = nextSafeTimestampMs(sourceIdx)
+                if (rawBitmap == null) {
+                    orderedResults[outputIdx] = mapOf(
+                        "frameIndex" to outputIdx,
+                        "timestampMs" to timestampMs,
+                        "hands" to emptyList<Map<String, Any>>()
+                    )
+                } else {
+                    var scaled: Bitmap? = null
+                    try {
+                        scaled = scaleBitmapIfNeeded(rawBitmap, maxDimension)
+                        val mpImage: MPImage = BitmapImageBuilder(scaled).build()
+                        val result: HandLandmarkerResult =
+                            landmarker!!.detectForVideo(mpImage, timestampMs)
+                        orderedResults[outputIdx] = mapOf(
+                            "frameIndex" to outputIdx,
+                            "timestampMs" to timestampMs,
+                            "hands" to extractHands(result)
+                        )
+                    } finally {
+                        try {
+                            scaled?.recycle()
+                        } catch (_: Throwable) {}
+                        try {
+                            if (!rawBitmap.isRecycled) rawBitmap.recycle()
+                        } catch (_: Throwable) {}
+                    }
+                }
+
+                val completed = completedCounter.incrementAndGet()
+                if (completed == totalTargetFrames || completed % progressInterval == 0) {
+                    val pct = (completed.toDouble() / totalTargetFrames.toDouble()) * 100.0
+                    postProgress(completed, totalTargetFrames, pct)
+                }
+            }
+
+            val canUseBatchedDecode =
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && reportedFrameCount > 0
+
+            if (canUseBatchedDecode) {
+                val batchSize = 15
+                val bitmapParams = MediaMetadataRetriever.BitmapParams().apply {
+                    preferredConfig = Bitmap.Config.ARGB_8888
+                }
+                var batchStart = targetSourceIndices[chunkStartPos]
+                val decodeLimit = targetSourceIndices[chunkEndPos - 1] + 1
+                while (batchStart < decodeLimit) {
+                    if (!isActive) return@coroutineScope
+                    val batchEnd = min(decodeLimit, batchStart + batchSize)
+                    val count = batchEnd - batchStart
+
+                    var hasTargetInBatch = false
+                    for (srcIdx in batchStart until batchEnd) {
+                        if (chunkIndexToOutputPos.containsKey(srcIdx)) {
+                            hasTargetInBatch = true
+                            break
+                        }
+                    }
+                    if (!hasTargetInBatch) {
+                        batchStart = batchEnd
+                        continue
+                    }
+
+                    val batchBitmaps: List<Bitmap>? = try {
+                        retriever.getFramesAtIndex(batchStart, count, bitmapParams)
+                    } catch (t: Throwable) {
+                        Log.w(TAG, "getFramesAtIndex fallback at $batchStart: ${t.message}")
+                        null
+                    }
+
+                    if (batchBitmaps != null && batchBitmaps.isNotEmpty()) {
+                        for (offset in batchBitmaps.indices) {
+                            val srcIdx = batchStart + offset
+                            val bmp = batchBitmaps[offset]
+                            val outputIdx = chunkIndexToOutputPos[srcIdx]
+                            if (!isActive || outputIdx == null) {
+                                try {
+                                    if (!bmp.isRecycled) bmp.recycle()
+                                } catch (_: Throwable) {}
+                                continue
+                            }
+                            processDecodedBitmap(bmp, srcIdx, outputIdx)
+                        }
+                        if (batchBitmaps.size < count) {
+                            for (srcIdx in (batchStart + batchBitmaps.size) until batchEnd) {
+                                if (!isActive) return@coroutineScope
+                                val outputIdx = chunkIndexToOutputPos[srcIdx] ?: continue
+                                val frameTimeUs = ((srcIdx.toDouble() / sourceFps) * 1_000_000.0).toLong()
+                                val bmp = retriever.getFrameAtTime(
+                                    frameTimeUs,
+                                    MediaMetadataRetriever.OPTION_CLOSEST
+                                )
+                                processDecodedBitmap(bmp, srcIdx, outputIdx)
+                            }
+                        }
+                    } else {
+                        for (srcIdx in batchStart until batchEnd) {
+                            if (!isActive) return@coroutineScope
+                            val outputIdx = chunkIndexToOutputPos[srcIdx] ?: continue
+                            var bmp: Bitmap? = null
+                            try {
+                                bmp = retriever.getFrameAtIndex(srcIdx, bitmapParams)
+                            } catch (_: Throwable) {}
+                            if (bmp == null) {
+                                val frameTimeUs =
+                                    ((srcIdx.toDouble() / sourceFps) * 1_000_000.0).toLong()
+                                bmp = retriever.getFrameAtTime(
+                                    frameTimeUs,
+                                    MediaMetadataRetriever.OPTION_CLOSEST
+                                )
+                            }
+                            processDecodedBitmap(bmp, srcIdx, outputIdx)
+                        }
+                    }
+                    batchStart = batchEnd
+                }
+            } else {
+                for (outputIdx in chunkStartPos until chunkEndPos) {
+                    if (!isActive) return@coroutineScope
+                    val srcIdx = targetSourceIndices[outputIdx]
+                    val frameTimeUs = ((srcIdx.toDouble() / sourceFps) * 1_000_000.0).toLong()
+                    val bmp = retriever.getFrameAtTime(
+                        frameTimeUs,
+                        MediaMetadataRetriever.OPTION_CLOSEST
+                    )
+                    processDecodedBitmap(bmp, srcIdx, outputIdx)
+                }
+            }
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Throwable) {}
+            try {
+                landmarker?.close()
+            } catch (_: Throwable) {}
         }
     }
 }

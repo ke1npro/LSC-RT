@@ -276,6 +276,8 @@ class SignRecorderViewModel extends ChangeNotifier {
           OfflineVideoConfig.defaultPreset;
       final maxDimension = OfflineVideoConfig.maxDimensionForPreset(preset);
       final useGpu = settingsRepository?.useGpuDelegate ?? false;
+      final workerThreads = settingsRepository?.offlineProcessingThreads ??
+          OfflineVideoConfig.defaultProcessingThreads;
       _lastProcessedFps = fps;
 
       final frames = await videoDataSource.processVideo(
@@ -283,6 +285,7 @@ class SignRecorderViewModel extends ChangeNotifier {
         fps: fps,
         maxDimension: maxDimension,
         useGpu: useGpu,
+        workerThreads: workerThreads,
       );
 
       final durationMs = frames.isNotEmpty ? frames.last.timestampMs : 0;

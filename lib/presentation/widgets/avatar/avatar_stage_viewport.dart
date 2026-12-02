@@ -15,6 +15,7 @@ class AvatarStageViewport extends StatelessWidget {
   final int activeWordIndex;
   final String? fallbackSubtitle;
   final Widget? overlayControls;
+  final ValueChanged<int>? onWordTap;
   final double borderRadius;
 
   const AvatarStageViewport({
@@ -28,6 +29,7 @@ class AvatarStageViewport extends StatelessWidget {
     this.activeWordIndex = 0,
     this.fallbackSubtitle,
     this.overlayControls,
+    this.onWordTap,
     this.borderRadius = 22,
   });
 
@@ -117,7 +119,7 @@ class AvatarStageViewport extends StatelessWidget {
       children: List.generate(words.length, (idx) {
         final isActive = idx == safeActive;
         final isPast = idx < safeActive;
-        return AnimatedContainer(
+        final chip = AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
           padding: EdgeInsets.symmetric(
@@ -149,6 +151,12 @@ class AvatarStageViewport extends StatelessWidget {
               letterSpacing: isActive ? 0.3 : 0.1,
             ),
           ),
+        );
+        if (onWordTap == null) return chip;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onWordTap!(idx),
+          child: chip,
         );
       }),
     );

@@ -249,4 +249,38 @@ void main() {
       expect(reportedEnd, equals(39));
     });
   });
+
+  group('Offline processing threads configuration', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test('SettingsRepositoryImpl persists and clamps offlineProcessingThreads', () async {
+      final repo1 = SettingsRepositoryImpl(LocalStorageDataSource());
+      await repo1.initialize();
+      expect(
+        repo1.offlineProcessingThreads,
+        equals(OfflineVideoConfig.defaultProcessingThreads),
+      );
+
+      await repo1.setOfflineProcessingThreads(OfflineVideoConfig.maxProcessingThreads);
+      expect(
+        repo1.offlineProcessingThreads,
+        equals(OfflineVideoConfig.maxProcessingThreads),
+      );
+
+      await repo1.setOfflineProcessingThreads(999);
+      expect(
+        repo1.offlineProcessingThreads,
+        equals(OfflineVideoConfig.maxProcessingThreads),
+      );
+
+      await repo1.setOfflineProcessingThreads(0);
+      expect(repo1.offlineProcessingThreads, equals(1));
+
+      final repo2 = SettingsRepositoryImpl(LocalStorageDataSource());
+      await repo2.initialize();
+      expect(repo2.offlineProcessingThreads, equals(1));
+    });
+  });
 }

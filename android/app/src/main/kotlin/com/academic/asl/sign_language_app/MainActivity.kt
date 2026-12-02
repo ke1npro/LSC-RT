@@ -57,6 +57,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val fps = call.argument<Double>("fps") ?: 20.0
                         val maxDimension = call.argument<Int>("maxDimension") ?: 360
                         val useGpu = call.argument<Boolean>("useGpu") ?: false
+                        val workerThreads = call.argument<Int>("workerThreads") ?: 2
                         val startMs = (call.argument<Number>("startMs"))?.toLong()
                         val endMs = (call.argument<Number>("endMs"))?.toLong()
                         if (videoPath.isNullOrBlank()) {
@@ -69,6 +70,7 @@ class MainActivity : FlutterFragmentActivity() {
                             fpsTarget = fps,
                             maxDimension = maxDimension,
                             useGpu = useGpu,
+                            workerThreads = workerThreads,
                             startMs = startMs,
                             endMs = endMs,
                             onSuccess = { frames ->

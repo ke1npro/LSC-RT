@@ -8,6 +8,7 @@ abstract class ISettingsRepository {
   bool get hasSeenOnboarding;
   int get offlineVideoFps;
   String get offlineQualityPreset;
+  int get offlineProcessingThreads;
   String get appThemeId;
   bool get showPreloadedSigns;
   Set<String> get disabledSignIds;
@@ -22,6 +23,7 @@ abstract class ISettingsRepository {
   Future<void> setHasSeenOnboarding(bool value);
   Future<void> setOfflineVideoFps(int value);
   Future<void> setOfflineQualityPreset(String value);
+  Future<void> setOfflineProcessingThreads(int value);
   Future<void> setAppThemeId(String value);
   Future<void> setShowPreloadedSigns(bool value);
   Future<void> setSignDisabled(String signId, bool disabled);

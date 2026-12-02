@@ -18,6 +18,7 @@ class PreloadedVideoStage extends StatefulWidget {
   final List<String> words;
   final int activeWordIndex;
   final String? fallbackSubtitle;
+  final ValueChanged<int>? onWordTap;
   final double borderRadius;
 
   const PreloadedVideoStage({
@@ -32,6 +33,7 @@ class PreloadedVideoStage extends StatefulWidget {
     this.words = const [],
     this.activeWordIndex = 0,
     this.fallbackSubtitle,
+    this.onWordTap,
     this.borderRadius = 22,
   });
 
@@ -116,7 +118,7 @@ class _PreloadedVideoStageState extends State<PreloadedVideoStage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_hasError || !_initialized || _controller == null) {
+    if (_hasError) {
       return AvatarStageViewport(
         frame: widget.fallbackFrame,
         theme: widget.fallbackTheme,
@@ -124,12 +126,15 @@ class _PreloadedVideoStageState extends State<PreloadedVideoStage> {
         words: widget.words,
         activeWordIndex: widget.activeWordIndex,
         fallbackSubtitle: widget.fallbackSubtitle,
+        onWordTap: widget.onWordTap,
         borderRadius: widget.borderRadius,
       );
     }
 
-    final ctrl = _controller!;
-    final aspect = ctrl.value.aspectRatio > 0 ? ctrl.value.aspectRatio : 16 / 9;
+    final ctrl = _controller;
+    final aspect = (ctrl != null && _initialized && ctrl.value.aspectRatio > 0)
+        ? ctrl.value.aspectRatio
+        : 16 / 9;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -145,12 +150,20 @@ class _PreloadedVideoStageState extends State<PreloadedVideoStage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Center(
-              child: AspectRatio(
-                aspectRatio: aspect,
-                child: VideoPlayer(ctrl),
+            if (_initialized && ctrl != null)
+              Center(
+                child: AspectRatio(
+                  aspectRatio: aspect,
+                  child: VideoPlayer(ctrl),
+                ),
+              )
+            else
+              Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: widget.fallbackTheme.rimLightColor,
+                ),
               ),
-            ),
             if (widget.words.isNotEmpty ||
                 (widget.fallbackSubtitle != null &&
                     widget.fallbackSubtitle!.isNotEmpty))
@@ -198,7 +211,7 @@ class _PreloadedVideoStageState extends State<PreloadedVideoStage> {
       alignment: WrapAlignment.center,
       children: List.generate(widget.words.length, (idx) {
         final isActive = idx == safeActive;
-        return Container(
+        final chip = Container(
           padding: EdgeInsets.symmetric(
             horizontal: isActive ? 10 : 6,
             vertical: isActive ? 4 : 2,
@@ -226,6 +239,12 @@ class _PreloadedVideoStageState extends State<PreloadedVideoStage> {
               fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
             ),
           ),
+        );
+        if (widget.onWordTap == null) return chip;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => widget.onWordTap!(idx),
+          child: chip,
         );
       }),
     );

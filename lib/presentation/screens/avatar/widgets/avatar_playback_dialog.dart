@@ -123,6 +123,7 @@ class AvatarPlaybackDialog extends StatelessWidget {
                               activeWordIndex: viewModel.currentWordIndex,
                               fallbackSubtitle:
                                   'Intérprete en posición de reposo',
+                              onWordTap: viewModel.seekToWord,
                               borderRadius: 20,
                             )
                           : AvatarStageViewport(
@@ -135,6 +136,7 @@ class AvatarPlaybackDialog extends StatelessWidget {
                               activeWordIndex: viewModel.currentWordIndex,
                               fallbackSubtitle:
                                   'Intérprete en posición de reposo',
+                              onWordTap: viewModel.seekToWord,
                               borderRadius: 20,
                             ),
                     ),

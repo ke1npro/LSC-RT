@@ -362,12 +362,15 @@ class TeachingViewModel extends ChangeNotifier {
           OfflineVideoConfig.defaultPreset;
       final maxDimension = OfflineVideoConfig.maxDimensionForPreset(preset);
       final useGpu = settingsRepository?.useGpuDelegate ?? false;
+      final workerThreads = settingsRepository?.offlineProcessingThreads ??
+          OfflineVideoConfig.defaultProcessingThreads;
 
       final frames = await videoDataSource.processVideo(
         videoPath: videoPath,
         fps: fps,
         maxDimension: maxDimension,
         useGpu: useGpu,
+        workerThreads: workerThreads,
       );
 
       _attemptFrames = frames;

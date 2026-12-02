@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_language_app/core/theme/app_theme.dart';
+import 'package:sign_language_app/data/datasources/avatar_motion_datasource.dart';
 import 'package:sign_language_app/data/datasources/local_storage_datasource.dart';
 import 'package:sign_language_app/data/repositories/settings_repository_impl.dart';
 import 'package:sign_language_app/domain/entities/avatar_sign_data.dart';
@@ -9,6 +10,7 @@ import 'package:sign_language_app/domain/entities/hand_pose.dart';
 import 'package:sign_language_app/domain/entities/landmark_point.dart';
 import 'package:sign_language_app/domain/entities/recorded_sign.dart';
 import 'package:sign_language_app/domain/usecases/compose_avatar_response_usecase.dart';
+import 'package:sign_language_app/presentation/viewmodels/avatar_viewmodel.dart';
 import 'package:sign_language_app/presentation/widgets/avatar/avatar_stage_viewport.dart';
 
 void main() {
@@ -189,6 +191,53 @@ void main() {
       expect(AppColors.surface.computeLuminance(), greaterThan(0.9));
       expect(AppColors.onAccent, const Color(0xFFFFFFFF));
       expect(find.text('Diccionario LSC'), findsOneWidget);
+    });
+
+    test('AvatarViewModel.seekToWord jumps to chosen word and replay restarts from it', () {
+      final vm = AvatarViewModel(AvatarMotionDataSource());
+      AvatarSignData makeWord(String id, String label, int count) {
+        return AvatarSignData(
+          id: id,
+          signId: id,
+          displayName: label,
+          category: 'Test',
+          type: 'UNIMANUAL',
+          totalFrames: count,
+          fps: 20.0,
+          durationSeconds: count / 20.0,
+          apexFrame: count ~/ 2,
+          pedagogicalMetadata: PedagogicalMetadata.fromJson(null),
+          frames: List.generate(
+            count,
+            (_) => const AvatarFrame(
+              pose: {},
+              hasLeftHand: false,
+              hasRightHand: false,
+            ),
+          ),
+        );
+      }
+
+      vm.addWordToSentence(makeWord('hola', 'Hola', 10));
+      vm.addWordToSentence(makeWord('a', 'A', 12));
+      vm.addWordToSentence(makeWord('b', 'B', 14));
+
+      // Con 8 frames de transición entre palabras: Hola=[0..9], A=[18..29], B=[38..51]
+      vm.seekToWord(1, playImmediately: false);
+      expect(vm.currentWordIndex, 1);
+      expect(vm.currentWordDisplayName, 'A');
+      expect(vm.loopStartWordIndex, 1);
+      expect(vm.currentFrameIndex, 18);
+
+      vm.seekToFrame(45);
+      expect(vm.currentWordIndex, 2);
+
+      vm.replay();
+      expect(vm.currentFrameIndex, 18);
+      expect(vm.currentWordIndex, 1);
+      expect(vm.isPlaying, isTrue);
+
+      vm.dispose();
     });
   });
 }
